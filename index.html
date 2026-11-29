@@ -109,12 +109,42 @@ select{background:#080b12;border:1px solid var(--edge);padding:6px 8px;font-size
 .pill{border:1px solid var(--edge);padding:6px 12px;font:700 11.5px var(--sans);letter-spacing:.08em;
   text-transform:uppercase;background:#080b12;transition:.18s}
 .pill:hover{border-color:var(--mag);color:var(--mag)}
-.slots{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
-.slot{width:36px;height:32px;border:1px solid var(--edge);font:700 13px var(--mono);background:#080b12}
-.slot[aria-pressed="true"]{background:var(--mag);border-color:var(--mag);color:#0a0409}
-.slot.playing{box-shadow:0 0 0 1px var(--teal),0 0 12px rgba(25,230,200,.6)}
-.chain{display:flex;gap:3px;align-items:center;flex-wrap:wrap}
-.chain select{padding:4px 2px;font-size:11.5px}
+.songbar{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 28px;border-top:1px solid var(--line);padding-top:14px;align-items:start}
+.sb-col{display:flex;flex-direction:column;gap:9px;min-width:0}
+.sb-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:30px}
+.sb-hint{font:12px/1.4 var(--sans);color:var(--dim);margin:0}
+.slots{display:flex;gap:6px;flex-wrap:wrap}
+.slot{--pc:var(--teal);display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:86px;padding:7px 8px 8px;
+  border:1px solid var(--edge);background:#080b12;text-align:left;cursor:pointer;transition:border-color .15s,background .15s,box-shadow .15s}
+.slot b{font:700 16px/1 var(--mono);color:var(--pc)}
+.slot small{font:700 9.5px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);min-height:10px}
+.slot .pv{display:grid;grid-template-columns:repeat(16,1fr);gap:1px;width:100%;height:12px}
+.slot .pv i{background:rgba(255,255,255,.07)}
+.slot .pv i:nth-child(4n+1){background:rgba(255,255,255,.15)}
+.slot .pv i.on{background:var(--pc)}
+.slot:hover{border-color:var(--pc)}
+.slot[aria-pressed="true"]{border-color:var(--pc);background:color-mix(in srgb,var(--pc) 13%,#080b12);box-shadow:inset 0 0 0 1px var(--pc)}
+.slot[aria-pressed="true"] small{color:var(--pc)}
+.slot.playing{box-shadow:inset 0 0 0 1px var(--pc),0 0 14px color-mix(in srgb,var(--pc) 55%,transparent)}
+.slot[data-slot="1"],.bar[data-p="1"]{--pc:var(--mag)}.slot[data-slot="2"],.bar[data-p="2"]{--pc:var(--orange)}.slot[data-slot="3"],.bar[data-p="3"]{--pc:var(--acid)}
+.sb-tools{display:flex;gap:6px}
+.ptool{border:1px solid var(--edge);background:#080b12;padding:5px 10px;font:700 10.5px var(--sans);letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.ptool:hover:not(:disabled){border-color:var(--teal);color:var(--teal)}
+.ptool:disabled{opacity:.4;cursor:default}
+.seg{display:inline-flex;border:1px solid var(--edge)}
+.seg button{padding:7px 12px;font:700 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;background:#080b12;color:var(--dim);cursor:pointer}
+.seg button+button{border-left:1px solid var(--edge)}
+.seg button[aria-checked="true"]{background:var(--teal);color:#04110e}
+.timeline{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;transition:opacity .2s}
+.timeline.off{opacity:.5}
+.bar{--pc:var(--teal);width:100%;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0 8px;border:1px solid var(--edge);
+  border-top:3px solid var(--pc);background:#080b12;cursor:pointer;transition:background .15s,box-shadow .15s}
+.bar small{font:700 9.5px var(--sans);letter-spacing:.06em;color:var(--dim)}
+.bar b{font:700 17px/1 var(--mono);color:var(--pc)}
+.bar:hover{background:color-mix(in srgb,var(--pc) 10%,#080b12)}
+.bar.now{background:color-mix(in srgb,var(--pc) 24%,#080b12);box-shadow:0 0 14px color-mix(in srgb,var(--pc) 50%,transparent)}
+.bar.now small{color:var(--ink)}
+@media(max-width:760px){.songbar{grid-template-columns:1fr}.slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.slot{width:auto}.timeline{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .seqwrap{overflow-x:auto;padding-bottom:6px}
 .seq{min-width:680px;display:grid;gap:6px}
 .trk{display:grid;grid-template-columns:186px 1fr;gap:12px;align-items:center}
@@ -296,12 +326,19 @@ select{background:#080b12;border:1px solid var(--edge);padding:6px 8px;font-size
       <div class="gctl" style="min-width:auto"><span class="lab">&nbsp;</span>
         <button class="pill" id="btn-clear">Clear pattern</button></div>
     </div>
-    <div class="row" style="border-top:1px solid var(--line);padding-top:12px">
-      <span class="lab">Pattern</span>
-      <div class="slots" id="slots"></div>
-      <span class="lab" style="margin-left:10px">Arrangement</span>
-      <button class="pill" id="btn-chain" aria-pressed="false">Chain: off</button>
-      <div class="chain" id="chain"></div>
+    <div class="songbar">
+      <div class="sb-col">
+        <div class="sb-head"><span class="lab">Patterns</span><span class="sb-hint">Pick one to edit it in the grid below</span></div>
+        <div class="slots" id="slots"></div>
+        <div class="sb-tools"><button class="ptool" id="pat-copy" title="Copy the pattern you're editing">Copy</button><button class="ptool" id="pat-paste" disabled>Paste</button></div>
+      </div>
+      <div class="sb-col">
+        <div class="sb-head"><span class="lab">Playback</span>
+          <div class="seg" role="radiogroup" aria-label="Playback mode"><button role="radio" id="mode-loop" aria-checked="true">Loop pattern</button><button role="radio" id="mode-song" aria-checked="false">Play song</button></div>
+        </div>
+        <div class="timeline off" id="chain"></div>
+        <p class="sb-hint" id="mode-hint"></p>
+      </div>
     </div>
   </div>
 
@@ -824,7 +861,7 @@ function startTransport(){
 }
 function stopTransport(){
   playing=false; clearTimeout(timer); timer=null; curStep=-1;
-  events=[]; renderPlayhead(); updateTransport();
+  events=[]; renderPlayhead(); updateTransport(); renderSlots();
 }
 function updateTransport(){
   const b=$('#btn-transport'); b.textContent=playing?'■ Stop':'▶ Play'; b.classList.toggle('on',playing);
@@ -894,7 +931,7 @@ function buildSeq(){
     seqEl.appendChild(row);
   });
 }
-function renderSeq(){
+function renderSeq(){ queueMicrotask(()=>renderSlots());
   const pat=song.pats[editSlot];
   $$('.cell',seqEl).forEach(b=>{
     const x=+b.dataset.t, i=+b.dataset.i, c=pat[x], v=c.v[i], mel=TRACKS[x].mel;
@@ -912,26 +949,59 @@ function renderSeq(){
 function renderPlayhead(){
   $$('.cell',seqEl).forEach(b=>b.classList.toggle('cur',+b.dataset.i===curStep));
 }
+const PNAME=['A','B','C','D'];
+let patClip=null;
+const patEmpty=p=>p.every(t=>t.v.every(v=>!v));
 function renderSlots(){
   $$('#slots .slot').forEach(b=>{
-    const i=+b.dataset.slot;
+    const i=+b.dataset.slot, p=song.pats[i];
     b.setAttribute('aria-pressed',i===editSlot?'true':'false');
     b.classList.toggle('playing',playing&&i===playSlot);
+    b.querySelectorAll('.pv i').forEach((c,st)=>c.classList.toggle('on',p.some(t=>t.v[st])));
+    b.querySelector('small').textContent=i===editSlot?'Editing':(patEmpty(p)?'Empty':'');
   });
+  const showNow=playing&&song.chainOn&&(!game.running||game.mode==='mine');
+  $$('#chain .bar').forEach((b,i)=>{
+    const v=song.chain[i]; b.dataset.p=v; b.querySelector('b').textContent=PNAME[v];
+    b.classList.toggle('now',showNow&&i===chainPos);
+    b.setAttribute('aria-label',`Bar ${i+1}: pattern ${PNAME[v]}. Click for the next pattern, right-click for the previous one.`);
+  });
+  const pb=$('#pat-paste');
+  if(pb){ pb.disabled=!patClip; pb.textContent=patClip?'Paste into '+PNAME[editSlot]:'Paste'; }
+}
+function renderChainUi(){
+  if(!$('#mode-loop')) return;
+  $('#mode-loop').setAttribute('aria-checked',song.chainOn?'false':'true');
+  $('#mode-song').setAttribute('aria-checked',song.chainOn?'true':'false');
+  $('#chain').classList.toggle('off',!song.chainOn);
+  $('#mode-hint').textContent=song.chainOn
+    ?'Plays bars 1–8 in order, then starts over. Click a bar to change its pattern.'
+    :'Repeats the pattern you’re editing. Choose Play song to run bars 1–8 in order.';
+}
+function setChain(on){
+  song.chainOn=on; chainPos=0; playSlot=song.chainOn?song.chain[0]:editSlot;
+  renderChainUi(); renderSlots(); saveSoon();
 }
 function buildSlots(){
-  $('#slots').innerHTML='ABCD'.split('').map((n,i)=>`<button class="slot" data-slot="${i}" aria-pressed="${i===0}">${n}</button>`).join('');
+  $('#slots').innerHTML=PNAME.map((n,i)=>`<button class="slot" data-slot="${i}" aria-pressed="${i===0}" aria-label="Pattern ${n}"><b>${n}</b><span class="pv" aria-hidden="true">${'<i></i>'.repeat(16)}</span><small></small></button>`).join('');
   $('#slots').addEventListener('click',e=>{
     const b=e.target.closest('.slot'); if(!b) return;
     editSlot=+b.dataset.slot; if(!song.chainOn||game.running) playSlot=editSlot;
     renderSlots(); renderSeq(); fxUi(true);
   });
-  $('#chain').innerHTML='<span class="lab">bars</span>'+song.chain.map((v,i)=>
-    `<select data-c="${i}" aria-label="Bar ${i+1} pattern">${'ABCD'.split('').map((n,j)=>`<option value="${j}"${j===v?' selected':''}>${n}</option>`).join('')}</select>`).join('');
-  $('#chain').addEventListener('change',e=>{
-    const s=e.target.closest('select'); if(!s) return;
-    song.chain[+s.dataset.c]=+s.value; saveSong();
-  });
+  $('#chain').innerHTML=song.chain.map((v,i)=>`<button class="bar" data-c="${i}" data-p="${v}"><small>Bar ${i+1}</small><b>${PNAME[v]}</b></button>`).join('');
+  const step=(e,dir)=>{
+    const b=e.target.closest('.bar'); if(!b) return;
+    e.preventDefault(); const i=+b.dataset.c;
+    song.chain[i]=(song.chain[i]+dir+4)%4; renderSlots(); saveSoon();
+  };
+  $('#chain').addEventListener('click',e=>step(e,1));
+  $('#chain').addEventListener('contextmenu',e=>step(e,-1));
+  $('#mode-loop').addEventListener('click',()=>setChain(false));
+  $('#mode-song').addEventListener('click',()=>setChain(true));
+  $('#pat-copy').addEventListener('click',()=>{ patClip=JSON.parse(JSON.stringify(song.pats[editSlot])); renderSlots(); });
+  $('#pat-paste').addEventListener('click',()=>{ if(!patClip) return; song.pats[editSlot]=JSON.parse(JSON.stringify(patClip)); renderSeq(); saveSong(); fxUi(true); });
+  renderChainUi();
 }
 function buildPresets(){
   $('#presets').innerHTML=PRESETS.map((p,i)=>`<button class="pill" data-p="${i}">${p.name}</button>`).join('');
@@ -947,9 +1017,7 @@ function syncGlobals(){
   $('#bpm').value=song.bpm; $('#v-bpm').textContent=song.bpm;
   $('#swing').value=song.swing; $('#v-swing').textContent=song.swing;
   $('#key').value=song.key; $('#scale').value=song.scale;
-  $('#btn-chain').setAttribute('aria-pressed',song.chainOn?'true':'false');
-  $('#btn-chain').textContent='Chain: '+(song.chainOn?'on':'off');
-  $$('#chain select').forEach((s,i)=>s.value=song.chain[i]);
+  renderChainUi();
   $$('[data-v]',seqEl).forEach(r=>{const i=+r.dataset.v; r.value=song.tracks[i].vol; if(ctx) bus[TRACKS[i].id].gain.value=song.tracks[i].vol/100;});
   $$('[data-k]',seqEl).forEach(r=>r.value=song.tracks[+r.dataset.k].knob);
   renderSeq(); renderSlots();
@@ -2084,11 +2152,6 @@ $('#bpm').addEventListener('input',e=>{ song.bpm=+e.target.value; $('#v-bpm').te
 $('#swing').addEventListener('input',e=>{ song.swing=+e.target.value; $('#v-swing').textContent=song.swing; saveSoon(); });
 $('#key').addEventListener('change',e=>{ song.key=+e.target.value; renderSeq(); saveSoon(); });
 $('#scale').addEventListener('change',e=>{ song.scale=+e.target.value; renderSeq(); saveSoon(); });
-$('#btn-chain').addEventListener('click',e=>{
-  song.chainOn=!song.chainOn; e.target.setAttribute('aria-pressed',song.chainOn?'true':'false');
-  e.target.textContent='Chain: '+(song.chainOn?'on':'off');
-  chainPos=0; playSlot=song.chainOn?song.chain[0]:editSlot; renderSlots(); saveSoon();
-});
 $('#btn-random').addEventListener('click',()=>{ randomize(); fxUi(true); });
 $('#btn-clear').addEventListener('click',()=>{ song.pats[editSlot]=newPat(); renderSeq(); saveSoon(); fxUi(false); });
 $('#master').addEventListener('input',e=>{ masterVol=+e.target.value/100; if(ctx&&!tape) master.gain.value=masterVol; });
