@@ -126,7 +126,7 @@ select{background:#080b12;border:1px solid var(--edge);padding:6px 8px;font-size
 .slot[aria-pressed="true"]{border-color:var(--pc);background:color-mix(in srgb,var(--pc) 13%,#080b12);box-shadow:inset 0 0 0 1px var(--pc)}
 .slot[aria-pressed="true"] small{color:var(--pc)}
 .slot.playing{box-shadow:inset 0 0 0 1px var(--pc),0 0 14px color-mix(in srgb,var(--pc) 55%,transparent)}
-.slot[data-slot="1"],.bar[data-p="1"]{--pc:var(--mag)}.slot[data-slot="2"],.bar[data-p="2"]{--pc:var(--orange)}.slot[data-slot="3"],.bar[data-p="3"]{--pc:var(--acid)}
+.slot[data-slot="1"],.tbar[data-p="1"]{--pc:var(--mag)}.slot[data-slot="2"],.tbar[data-p="2"]{--pc:var(--orange)}.slot[data-slot="3"],.tbar[data-p="3"]{--pc:var(--acid)}
 .sb-tools{display:flex;gap:6px}
 .ptool{border:1px solid var(--edge);background:#080b12;padding:5px 10px;font:700 10.5px var(--sans);letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
 .ptool:hover:not(:disabled){border-color:var(--teal);color:var(--teal)}
@@ -137,13 +137,13 @@ select{background:#080b12;border:1px solid var(--edge);padding:6px 8px;font-size
 .seg button[aria-checked="true"]{background:var(--teal);color:#04110e}
 .timeline{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;transition:opacity .2s}
 .timeline.off{opacity:.5}
-.bar{--pc:var(--teal);width:100%;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0 8px;border:1px solid var(--edge);
+.tbar{--pc:var(--teal);width:100%;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0 8px;border:1px solid var(--edge);
   border-top:3px solid var(--pc);background:#080b12;cursor:pointer;transition:background .15s,box-shadow .15s}
-.bar small{font:700 9.5px var(--sans);letter-spacing:.06em;color:var(--dim)}
-.bar b{font:700 17px/1 var(--mono);color:var(--pc)}
-.bar:hover{background:color-mix(in srgb,var(--pc) 10%,#080b12)}
-.bar.now{background:color-mix(in srgb,var(--pc) 24%,#080b12);box-shadow:0 0 14px color-mix(in srgb,var(--pc) 50%,transparent)}
-.bar.now small{color:var(--ink)}
+.tbar small{font:700 9.5px var(--sans);letter-spacing:.06em;color:var(--dim)}
+.tbar b{font:700 17px/1 var(--mono);color:var(--pc)}
+.tbar:hover{background:color-mix(in srgb,var(--pc) 10%,#080b12)}
+.tbar.now{background:color-mix(in srgb,var(--pc) 24%,#080b12);box-shadow:0 0 14px color-mix(in srgb,var(--pc) 50%,transparent)}
+.tbar.now small{color:var(--ink)}
 @media(max-width:760px){.songbar{grid-template-columns:1fr}.slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.slot{width:auto}.timeline{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .seqwrap{overflow-x:auto;padding-bottom:6px}
 .seq{min-width:680px;display:grid;gap:6px}
@@ -961,7 +961,7 @@ function renderSlots(){
     b.querySelector('small').textContent=i===editSlot?'Editing':(patEmpty(p)?'Empty':'');
   });
   const showNow=playing&&song.chainOn&&(!game.running||game.mode==='mine');
-  $$('#chain .bar').forEach((b,i)=>{
+  $$('#chain .tbar').forEach((b,i)=>{
     const v=song.chain[i]; b.dataset.p=v; b.querySelector('b').textContent=PNAME[v];
     b.classList.toggle('now',showNow&&i===chainPos);
     b.setAttribute('aria-label',`Bar ${i+1}: pattern ${PNAME[v]}. Click for the next pattern, right-click for the previous one.`);
@@ -989,9 +989,9 @@ function buildSlots(){
     editSlot=+b.dataset.slot; if(!song.chainOn||game.running) playSlot=editSlot;
     renderSlots(); renderSeq(); fxUi(true);
   });
-  $('#chain').innerHTML=song.chain.map((v,i)=>`<button class="bar" data-c="${i}" data-p="${v}"><small>Bar ${i+1}</small><b>${PNAME[v]}</b></button>`).join('');
+  $('#chain').innerHTML=song.chain.map((v,i)=>`<button class="tbar" data-c="${i}" data-p="${v}"><small>Bar ${i+1}</small><b>${PNAME[v]}</b></button>`).join('');
   const step=(e,dir)=>{
-    const b=e.target.closest('.bar'); if(!b) return;
+    const b=e.target.closest('.tbar'); if(!b) return;
     e.preventDefault(); const i=+b.dataset.c;
     song.chain[i]=(song.chain[i]+dir+4)%4; renderSlots(); saveSoon();
   };
