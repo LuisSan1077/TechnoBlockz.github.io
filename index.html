@@ -202,10 +202,8 @@ select{background:#080b12;border:1px solid var(--edge);padding:6px 8px;font-size
 
 /* ---------- overlays ---------- */
 .ovl{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:18px;background:rgba(3,4,8,.93)}
-.box{background:#0a0d14;border:1px solid var(--edge);padding:26px;max-width:520px;width:100%;
+.box{background:#0a0d14;border:1px solid var(--edge);border-top:3px solid var(--mag);border-bottom:3px solid var(--teal);padding:26px;max-width:520px;width:100%;
   max-height:88vh;overflow:auto;position:relative}
-.box::before{content:"";position:absolute;inset:0;pointer-events:none;
-  border-top:3px solid var(--mag);border-bottom:3px solid var(--teal)}
 .box h2{font-family:var(--disp);font-size:clamp(30px,7vw,52px);line-height:.9;margin-bottom:10px;
   text-shadow:2px 0 var(--mag),-2px 0 var(--teal)}
 .box h2.sm{font-size:clamp(24px,5vw,34px)}
@@ -224,7 +222,7 @@ select{background:#080b12;border:1px solid var(--edge);padding:6px 8px;font-size
 .dots i.on{background:var(--teal);box-shadow:0 0 10px var(--teal)}
 .tourbar{display:flex;gap:8px}
 .tourbar .big{margin-top:10px}
-#endcard{display:block;width:100%;border:1px solid var(--edge);margin-bottom:10px;background:#07080c}
+#endcard{display:block;width:100%;max-height:max(110px,calc(88vh - 390px));object-fit:contain;border:1px solid var(--edge);margin-bottom:10px;background:#07080c}
 .savehint{font:11px var(--mono);color:var(--dim);margin:-4px 0 10px}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:13.5px;margin-bottom:6px}
 .keys b{font:700 11px var(--mono);color:var(--acid);white-space:nowrap;letter-spacing:.06em}
