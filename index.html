@@ -4,7 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Techno Blocks</title>
-<meta name="description" content="Build a techno track in the studio, then play a 3D falling-block game locked to your beat.">
+<meta name="description" content="Build a techno track in the studio, then play a 3D falling-block game locked to your beat. Every sound is synthesized live in the browser.">
+<link rel="canonical" href="https://luissan1077.github.io/TechnoBlockz.github.io/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Techno Blocks">
+<meta property="og:title" content="Techno Blocks — a beat maker you play">
+<meta property="og:description" content="Build a techno track, then play a falling-block game locked to its beat. Every line you clear adds an instrument.">
+<meta property="og:url" content="https://luissan1077.github.io/TechnoBlockz.github.io/">
+<meta property="og:image" content="https://luissan1077.github.io/TechnoBlockz.github.io/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Techno Blocks playfield: a neon falling-block well in front of a 3D DJ booth">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Techno Blocks — a beat maker you play">
+<meta name="twitter:description" content="Build a techno track, then play a falling-block game locked to its beat. Every line you clear adds an instrument.">
+<meta name="twitter:image" content="https://luissan1077.github.io/TechnoBlockz.github.io/og.jpg">
+<meta name="theme-color" content="#04060c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%2304060c'/%3E%3Crect x='8' y='8' width='22' height='22' fill='%236ad6ff'/%3E%3Crect x='34' y='8' width='22' height='22' fill='%239b5cff'/%3E%3Crect x='8' y='34' width='22' height='22' fill='%239b5cff'/%3E%3Crect x='34' y='34' width='22' height='22' fill='%236effc8'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Chakra+Petch:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
@@ -159,10 +175,28 @@ select{background:#080b12;border:1px solid var(--edge);padding:6px 8px;font-size
 .unlocks{display:flex;flex-wrap:wrap;gap:4px}
 .ul{font:700 9px var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:3px 6px;border:1px solid var(--edge);color:#3f4759}
 .ul.on{color:#04070a;background:var(--teal);border-color:var(--teal)}
-.pad{display:none;gap:6px;margin-top:10px}
-.pad button{flex:1;height:54px;border:1px solid var(--edge);background:#080b12;font:700 10px var(--mono);
-  letter-spacing:.08em;color:var(--ink);display:grid;place-items:center}
-.pad button:active{background:var(--teal);color:#04070a}
+.pad{display:none;align-items:flex-end;gap:10px;margin-top:12px;width:100%;
+  touch-action:none;-webkit-user-select:none;user-select:none}
+.cluster{display:flex;gap:6px;align-items:flex-end;flex:1;min-width:0}
+.pbtn{position:relative;display:grid;place-items:center;color:var(--ink);
+  flex:1;min-width:0;height:58px;border:1px solid rgba(255,255,255,.14);
+  background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,0) 55%),#0a0e16;
+  box-shadow:0 2px 0 rgba(255,255,255,.07) inset,0 6px 14px -6px #000;
+  transition:transform .06s,box-shadow .12s,border-color .12s,background .12s}
+.pbtn svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.pbtn.round{flex:0 0 64px;height:64px;border-radius:50%}
+.pbtn.round svg{width:30px;height:30px}
+.pbtn.wide{font:700 12px var(--mono);letter-spacing:.14em}
+.pbtn.down{height:50px}
+.pbtn::after{content:"";position:absolute;inset:-1px;pointer-events:none;opacity:0;transition:opacity .1s;
+  box-shadow:0 0 18px var(--teal),inset 0 0 12px rgba(255,255,255,.3)}
+.pbtn.pressed{transform:translateY(2px) scale(.97);border-color:var(--teal);
+  background:linear-gradient(180deg,var(--teal),rgba(255,255,255,0) 180%);color:#04070a}
+.pbtn.pressed::after{opacity:1}
+.pbtn.round.pressed{border-color:var(--mag);background:linear-gradient(180deg,var(--mag),rgba(255,255,255,0) 180%)}
+.pbtn.round.pressed::after{box-shadow:0 0 22px var(--mag),inset 0 0 12px rgba(255,255,255,.3)}
+.pbtn .cap{position:absolute;bottom:4px;font:600 8px var(--mono);letter-spacing:.1em;color:var(--dim)}
+.pbtn.pressed .cap{color:#04070a}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#0a0d14;border:1px solid var(--acid);
   color:var(--ink);padding:9px 16px;font:600 12.5px var(--mono);z-index:55;letter-spacing:.04em}
 
@@ -180,6 +214,18 @@ select{background:#080b12;border:1px solid var(--edge);padding:6px 8px;font-size
   font:700 13px var(--sans);letter-spacing:.18em;text-transform:uppercase;margin-top:8px}
 .big.alt{background:transparent;border:1px solid var(--edge);color:var(--ink)}
 .big.alt:hover{border-color:var(--mag);color:var(--mag)}
+.tour{display:grid;gap:14px}
+.tour figure{display:grid;place-items:center;height:124px;border:1px solid var(--edge);background:#070a11;position:relative;overflow:hidden}
+.tour svg{width:100%;height:100%}
+.tour h3{font-family:var(--disp);font-size:26px;letter-spacing:.01em;text-transform:uppercase;line-height:1}
+.tour p{color:var(--dim);font-size:14px;margin:0}
+.dots{display:flex;gap:6px;justify-content:center;margin:14px 0 4px}
+.dots i{width:7px;height:7px;background:var(--edge);display:block}
+.dots i.on{background:var(--teal);box-shadow:0 0 10px var(--teal)}
+.tourbar{display:flex;gap:8px}
+.tourbar .big{margin-top:10px}
+#endcard{display:block;width:100%;border:1px solid var(--edge);margin-bottom:10px;background:#07080c}
+.savehint{font:11px var(--mono);color:var(--dim);margin:-4px 0 10px}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:13.5px;margin-bottom:6px}
 .keys b{font:700 11px var(--mono);color:var(--acid);white-space:nowrap;letter-spacing:.06em}
 .final{display:flex;gap:18px;margin-bottom:12px;flex-wrap:wrap}
@@ -194,6 +240,7 @@ select{background:#080b12;border:1px solid var(--edge);padding:6px 8px;font-size
   .mini{align-content:start}
 }
 @media (pointer:coarse){ .pad{display:flex} .toast{bottom:auto;top:76px} }
+@media (max-width:380px){ .pbtn{height:52px} .pbtn.round{flex:0 0 56px;height:56px} .pbtn svg{width:22px;height:22px} }
 @media (max-width:860px){ .rig{display:none} .aura.a1,.aura.a2{inset:-7% -11%} }
 @media (max-width:760px){
   .bar{padding:7px 11px;gap:7px}
@@ -295,11 +342,15 @@ select{background:#080b12;border:1px solid var(--edge);padding:6px 8px;font-size
         <div class="rig r" aria-hidden="true"><i id="rigR"></i></div>
       </div>
       <div class="pad">
-        <button id="p-left" aria-label="Move left">◀</button>
-        <button id="p-rot" aria-label="Rotate">⟳</button>
-        <button id="p-right" aria-label="Move right">▶</button>
-        <button id="p-down" aria-label="Soft drop">▼</button>
-        <button id="p-drop" aria-label="Hard drop">DROP</button>
+        <div class="cluster">
+          <button class="pbtn" id="p-left" aria-label="Move left"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button>
+          <button class="pbtn down" id="p-down" aria-label="Soft drop"><svg viewBox="0 0 24 24"><path d="M12 5v12"/><path d="m6 12 6 6 6-6"/></svg><span class="cap">SOFT</span></button>
+          <button class="pbtn" id="p-right" aria-label="Move right"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+        </div>
+        <div class="cluster">
+          <button class="pbtn wide" id="p-drop" aria-label="Hard drop"><svg viewBox="0 0 24 24"><path d="M12 4v9"/><path d="m7 9 5 5 5-5"/><path d="M5 19h14"/></svg><span class="cap">DROP</span></button>
+          <button class="pbtn round" id="p-rot" aria-label="Rotate"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3.2-6.9"/><path d="M21 4v5h-5"/></svg></button>
+        </div>
       </div>
     </div>
 
@@ -333,6 +384,17 @@ select{background:#080b12;border:1px solid var(--edge);padding:6px 8px;font-size
   </div>
 </div>
 
+<div class="ovl hide" id="ovl-tour">
+  <div class="box">
+    <div class="tour" id="tour-body"></div>
+    <div class="dots" id="tour-dots"></div>
+    <div class="tourbar">
+      <button class="big alt" id="tour-skip" style="margin-top:0">Skip</button>
+      <button class="big" id="tour-next" style="margin-top:0">Next</button>
+    </div>
+  </div>
+</div>
+
 <div class="ovl hide" id="ovl-help">
   <div class="box">
     <h2 class="sm">Controls</h2>
@@ -343,7 +405,7 @@ select{background:#080b12;border:1px solid var(--edge);padding:6px 8px;font-size
       <b>↑ / X</b><span>Rotate clockwise</span>
       <b>Z</b><span>Rotate counter-clockwise</span>
       <b>P / Esc</b><span>Pause</span>
-      <b>Touch</b><span>Swipe to move, tap to rotate, swipe down to hard drop, or use the buttons</span>
+      <b>Touch</b><span>Swipe to move, tap to rotate, swipe down to hard drop, or hold the pad buttons under the board</span>
     </div>
     <h2 class="sm" style="margin-top:20px;font-size:22px">The music plays the game</h2>
     <div class="keys">
@@ -353,6 +415,7 @@ select{background:#080b12;border:1px solid var(--edge);padding:6px 8px;font-size
       <b>Layers</b><span>Every line you clear adds an instrument to the track. Go too long without one and the newest layer drops out until you earn it back.</span>
       <b>Danger</b><span>A high stack muffles the track and reddens the room until you dig out.</span>
     </div>
+    <button class="big" id="help-tour">Show the walkthrough</button>
     <button class="big alt" id="help-close">Close</button>
   </div>
 </div>
@@ -379,6 +442,12 @@ select{background:#080b12;border:1px solid var(--edge);padding:6px 8px;font-size
       <div><span class="lab">Best</span><b class="num" id="f-best">0</b></div>
     </div>
     <p id="f-note"></p>
+    <img id="endcard" alt="A card showing your score, the layers you reached and your final board">
+    <p class="savehint" id="savehint">Save the card and post your run.</p>
+    <div class="tourbar">
+      <button class="pill" id="copy-card">Copy card</button>
+      <button class="pill" id="save-card">Save card</button>
+    </div>
     <button class="big" id="again">Run it back</button>
     <button class="big alt" id="to-studio">Back to the studio</button>
   </div>
@@ -990,6 +1059,8 @@ function renderLayers(){
   bar.classList.toggle('low',left<.33&&game.layers>1);
 }
 
+const buzz=p=>{ try{ if(navigator.vibrate) navigator.vibrate(p); }catch(e){} };
+let lastCard=null;
 function emptyBoard(){ return Array.from({length:ROWS},()=>new Array(COLS).fill(null)); }
 function refillBag(){
   const b='IJLOSTZ'.split('');
@@ -1086,6 +1157,7 @@ function lockPiece(){
       if(n===1) fxSweep(); else if(n===2) fxClapRoll(); else if(n===3) fxRiser(); else fxDrop();
     }
     game.flash=n>=4?1:.45;
+    buzz(n>=4?[26,40,26]:18);
     if(use3D){ R3.shake(.25+n*.3); R3.glitch(n>=4?700:260,Math.min(1.4,.45+n*.3)); }
     setTimeout(()=>{
       if(!game.clearing) return;
@@ -1106,8 +1178,8 @@ function stackHeight(){
   return 0;
 }
 function updateHud(){
-  $('#score').textContent=game.score; $('#lines').textContent=game.lines; $('#level').textContent=game.level;
-  $('#best').textContent=game.best;
+  $('#score').textContent=game.score.toLocaleString(); $('#lines').textContent=game.lines; $('#level').textContent=game.level;
+  $('#best').textContent=game.best.toLocaleString();
 }
 function gameOver(){
   if(game.over) return;
@@ -1116,9 +1188,11 @@ function gameOver(){
   updateHud();
   tapeStop();
   if(use3D){ R3.shake(1.4); R3.glitch(1500,1.5); }
-  $('#f-score').textContent=game.score; $('#f-lines').textContent=game.lines;
-  $('#f-level').textContent=game.level; $('#f-best').textContent=game.best;
+  $('#f-score').textContent=game.score.toLocaleString(); $('#f-lines').textContent=game.lines;
+  $('#f-level').textContent=game.level; $('#f-best').textContent=game.best.toLocaleString();
   $('#f-note').textContent=game.layers>=LAYERS.length?'You had the whole track running. Not bad.':'You were running '+game.layers+' of '+LAYERS.length+' layers.';
+  try{ lastCard=buildEndCard(); $('#endcard').src=lastCard.toDataURL('image/png');
+       $('#savehint').textContent='Save the card and post your run.'; }catch(e){}
   setTimeout(()=>$('#ovl-over').classList.remove('hide'),900);
 }
 let tape=null;
@@ -1598,7 +1672,7 @@ const Crowd=(()=>{
         people.push({
           x:R(-20,W+20), row:ri, d:r.d, s:r.s*R(.82,1.18),
           ph:R(0,6.283), sp:R(.7,1.4), arm:R(0,6.283),
-          st:(Math.random()*3)|0, rimA:Math.random()<.5
+          st:(Math.random()*3)|0, rimA:Math.random()<.5, thr:Math.random()
         });
       }
     });
@@ -1632,7 +1706,7 @@ const Crowd=(()=>{
     });
     cx.restore();
   }
-  function draw(t,energy,pulse){
+  function draw(t,energy,pulse,density){
     if(!W) resize();
     cx.clearRect(0,0,W,H);
     // floor haze so the crowd sits in light rather than floating
@@ -1641,11 +1715,14 @@ const Crowd=(()=>{
     g.addColorStop(.72,hexA(rimA,.03+energy*.05));
     g.addColorStop(1,hexA(rimB,.05+pulse*.1));
     cx.fillStyle=g; cx.fillRect(0,H*.45,W,H*.55);
+    const dens=density==null?1:density;
     for(const p of people){
-      cx.globalAlpha=(.1+energy*.3)*(.45+p.d*.55);
+      // the room fills up as the track gains layers
+      const vis=clamp((dens-p.thr)/.14,0,1); if(vis<=0) continue;
+      cx.globalAlpha=(.1+energy*.3)*(.45+p.d*.55)*vis;
       const rc=p.rimA?rimA:rimB; cx.fillStyle=rc; cx.strokeStyle=rc;
       figure(p,t,energy,pulse,true);
-      cx.globalAlpha=1;
+      cx.globalAlpha=vis;
       const sh=Math.round(4+p.d*7);
       cx.fillStyle='rgb('+sh+','+(sh+2)+','+(sh+6)+')'; cx.strokeStyle=cx.fillStyle;
       figure(p,t,energy,pulse,false);
@@ -1717,11 +1794,110 @@ function applyFont(id){
   r.setProperty('--mono',f.mono+',ui-monospace,"SF Mono",Menlo,Consolas,monospace');
 }
 function applyLook(){ applyFont(LOOK.font); applyPalette(LOOK.pal); }
+/* ============ walkthrough + shareable end card ============ */
+const TOUR=[
+  {h:'Build it, then play it',
+   p:'Studio is where you lay down a techno loop on a 16-step grid. Play drops blocks into that same loop, so whatever you write is the track you play to.',
+   svg:`<svg viewBox="0 0 320 110"><g fill="none" stroke="var(--edge)"><rect x="8" y="14" width="130" height="82"/><rect x="182" y="14" width="130" height="82"/></g>
+     <g fill="var(--teal)">${[0,1,2,3,4,5,6,7].map(i=>`<rect x="${18+i*14}" y="34" width="9" height="9" opacity="${i%2?'.25':'1'}"/>`).join('')}
+     ${[0,1,2,3,4,5,6,7].map(i=>`<rect x="${18+i*14}" y="52" width="9" height="9" opacity="${i%4?'.25':'1'}"/>`).join('')}</g>
+     <g fill="var(--mag)">${[0,1,2,3,4,5,6,7].map(i=>`<rect x="${18+i*14}" y="70" width="9" height="9" opacity="${i%3?'.2':'1'}"/>`).join('')}</g>
+     <g fill="var(--mag)"><rect x="228" y="30" width="18" height="18"/><rect x="246" y="30" width="18" height="18"/><rect x="246" y="48" width="18" height="18"/></g>
+     <g fill="var(--teal)"><rect x="210" y="76" width="18" height="18"/><rect x="228" y="76" width="18" height="18"/><rect x="264" y="76" width="18" height="18"/></g>
+     <path d="M146 55h28" stroke="var(--acid)" stroke-width="2"/><path d="M168 49l8 6-8 6" fill="none" stroke="var(--acid)" stroke-width="2"/></svg>`},
+  {h:'The beat is the clock',
+   p:'Pieces fall one row per beat, so your tempo sets the speed. Faster track, harder game. The whole thing runs on your BPM.',
+   svg:`<svg viewBox="0 0 320 110">
+     <g stroke="var(--edge)" fill="none"><path d="M40 92h240"/></g>
+     ${[0,1,2,3].map(i=>`<circle cx="${60+i*60}" cy="92" r="${i===1?9:6}" fill="${i===1?'var(--acid)':'var(--edge)'}"/>`).join('')}
+     ${[0,1,2,3].map(i=>`<rect x="${52+i*60}" y="${16+i*17}" width="18" height="15" fill="var(--teal)" opacity="${.3+i*.23}"/>`).join('')}
+     <text x="40" y="20" fill="var(--dim)" font-family="var(--mono)" font-size="11">1 BEAT = 1 ROW</text></svg>`},
+  {h:'Lines are instruments',
+   p:'You start with a bare kick. Every line you clear brings in the next layer — hats, clap, bass, acid. Go a minute with no lines and the newest one drops out until you earn it back.',
+   svg:`<svg viewBox="0 0 320 110">
+     ${['KICK','HAT','CLAP','O.HAT','BASS','RIM','ACID','STAB'].map((n,i)=>`<g><rect x="${14+i*38}" y="40" width="32" height="26" fill="${i<4?'var(--teal)':'none'}" stroke="${i<4?'var(--teal)':'var(--edge)'}"/><text x="${30+i*38}" y="57" text-anchor="middle" font-family="var(--mono)" font-size="8" fill="${i<4?'#04070a':'var(--dim)'}">${n}</text></g>`).join('')}
+     <rect x="14" y="76" width="152" height="6" fill="var(--teal)"/><rect x="166" y="76" width="140" height="6" fill="var(--edge)"/>
+     <text x="14" y="30" font-family="var(--mono)" font-size="10" fill="var(--dim)">4 / 8 LAYERS RUNNING</text></svg>`},
+  {h:'Move on the kick',
+   p:'Time your moves to the kick drum and the groove meter climbs, multiplying everything you score. Drift off the beat and it falls back.',
+   svg:`<svg viewBox="0 0 320 110">
+     <circle cx="78" cy="55" r="30" fill="none" stroke="var(--mag)" stroke-width="2"/>
+     <circle cx="78" cy="55" r="42" fill="none" stroke="var(--mag)" stroke-width="1" opacity=".45"/>
+     <circle cx="78" cy="55" r="18" fill="var(--mag)"/>
+     <text x="78" y="59" text-anchor="middle" font-family="var(--mono)" font-size="10" fill="#0a0409">KICK</text>
+     <rect x="150" y="46" width="140" height="10" fill="var(--edge)"/><rect x="150" y="46" width="96" height="10" fill="var(--acid)"/>
+     <text x="150" y="38" font-family="var(--mono)" font-size="10" fill="var(--dim)">GROOVE</text>
+     <text x="290" y="80" text-anchor="end" font-family="var(--disp)" font-size="26" fill="var(--acid)">×2.4</text></svg>`}
+];
+let tourI=0;
+function renderTour(){
+  const s=TOUR[tourI];
+  $('#tour-body').innerHTML=`<figure>${s.svg}</figure><h3>${s.h}</h3><p>${s.p}</p>`;
+  $('#tour-dots').innerHTML=TOUR.map((_,i)=>`<i class="${i===tourI?'on':''}"></i>`).join('');
+  const last=tourI===TOUR.length-1;
+  $('#tour-next').textContent=last?"Let's play":'Next';
+  $('#tour-skip').style.display=last?'none':'';
+}
+function showTour(){ tourI=0; renderTour(); $('#ovl-tour').classList.remove('hide'); }
+function endTour(go){
+  $('#ovl-tour').classList.add('hide');
+  if(go) showTab('studio');
+}
+
+/* ---- the card you can post after a run ---- */
+function buildEndCard(){
+  const W=1200,H=630,c=document.createElement('canvas'); c.width=W; c.height=H;
+  const x=c.getContext('2d'), p=palNow();
+  x.fillStyle='#05060a'; x.fillRect(0,0,W,H);
+  let g=x.createRadialGradient(170,120,0,170,120,560); g.addColorStop(0,p.a+'33'); g.addColorStop(1,'#05060a00');
+  x.fillStyle=g; x.fillRect(0,0,W,H);
+  g=x.createRadialGradient(1050,620,0,1050,620,560); g.addColorStop(0,p.b+'33'); g.addColorStop(1,'#05060a00');
+  x.fillStyle=g; x.fillRect(0,0,W,H);
+  x.strokeStyle='rgba(255,255,255,.045)'; x.lineWidth=1;
+  for(let i=0;i<W;i+=40){ x.beginPath(); x.moveTo(i+.5,0); x.lineTo(i+.5,H); x.stroke(); }
+  for(let i=0;i<H;i+=40){ x.beginPath(); x.moveTo(0,i+.5); x.lineTo(W,i+.5); x.stroke(); }
+  for(let i=0;i<24;i++){ x.fillStyle=i%2?p.a:p.b; x.globalAlpha=.55; x.fillRect(i*54,0,30,6); }
+  x.globalAlpha=1;
+  const D='Anton,Impact,"Arial Narrow Bold",sans-serif', M='"Share Tech Mono",ui-monospace,monospace';
+  x.textBaseline='alphabetic';
+  x.font='30px '+D; x.fillStyle=p.b; x.fillText('TECHNO // BLOCKS',82,96);
+  x.fillStyle=p.a; x.fillText('TECHNO // BLOCKS',78,96);
+  x.fillStyle='#e9edf5'; x.fillText('TECHNO // BLOCKS',80,96);
+  x.font='15px '+M; x.fillStyle='#7d869b'; x.fillText('FINAL SCORE',80,160);
+  x.font='118px '+D; x.fillStyle='#ffffff'; x.fillText(game.score.toLocaleString(),76,268);
+  [['LINES',game.lines],['LEVEL',game.level],['BEST',game.best.toLocaleString()]].forEach(([k,v],i)=>{
+    const bx=80+i*180;
+    x.font='14px '+M; x.fillStyle='#7d869b'; x.fillText(k,bx,318);
+    x.font='44px '+M; x.fillStyle=p.d; x.fillText(String(v),bx,364);
+  });
+  x.font='14px '+M; x.fillStyle='#7d869b'; x.fillText('LAYERS RUNNING  '+game.layers+'/'+LAYERS.length,80,430);
+  LAYERS.forEach((id,i)=>{
+    const on=i<game.layers, bx=80+i*74;
+    x.fillStyle=on?p.a:'#121a26'; x.fillRect(bx,448,66,30);
+    x.font='11px '+M; x.fillStyle=on?'#04070a':'#49536a'; x.textAlign='center';
+    x.fillText(TRACKS[TI[id]].name.toUpperCase().slice(0,6),bx+33,468); x.textAlign='left';
+  });
+  x.font='17px '+M; x.fillStyle='#8b94a8';
+  x.fillText('luissan1077.github.io/TechnoBlockz.github.io',80,566);
+  // the board you finished on
+  const CS=19, bw=COLS*CS, bh=ROWS*CS, ox=W-bw-120, oy=(H-bh)/2;
+  x.fillStyle='#07090f'; x.fillRect(ox-10,oy-10,bw+20,bh+20);
+  x.strokeStyle=p.a; x.lineWidth=2; x.strokeRect(ox-10,oy-10,bw+20,bh+20);
+  x.strokeStyle='rgba(255,255,255,.05)'; x.lineWidth=1;
+  for(let i=1;i<COLS;i++){ x.beginPath(); x.moveTo(ox+i*CS+.5,oy); x.lineTo(ox+i*CS+.5,oy+bh); x.stroke(); }
+  for(let i=1;i<ROWS;i++){ x.beginPath(); x.moveTo(ox,oy+i*CS+.5); x.lineTo(ox+bw,oy+i*CS+.5); x.stroke(); }
+  for(let y=0;y<ROWS;y++) for(let cx2=0;cx2<COLS;cx2++){
+    const t=game.board[y]&&game.board[y][cx2]; if(!t) continue;
+    x.fillStyle=COLORS[t]; x.fillRect(ox+cx2*CS+1.5,oy+y*CS+1.5,CS-3,CS-3);
+    x.fillStyle='rgba(255,255,255,.22)'; x.fillRect(ox+cx2*CS+3.5,oy+y*CS+3.5,CS-7,4);
+  }
+  return c;
+}
 /* ============ loop ============ */
 let lastFrame=performance.now(), dangerLast=20000;
 const EL={strobe:$('#strobe'),led:$('#led'),stage:$('#stage'),danger:$('#danger'),
   rigL:$('#rigL'),rigR:$('#rigR'),a1:$('.aura.a1'),a2:$('.aura.a2')};
-let rigLo=0,rigHi=0,rigT=0,crowdT=0,crowdE=0;
+let rigLo=0,rigHi=0,rigT=0,crowdT=0,crowdE=0,crowdD=.5;
 const SMALL=Math.min(innerWidth,innerHeight)<760;  // phones draw the room less often
 function frame(now){
   const dt=Math.min(.05,(now-lastFrame)/1000); lastFrame=now;
@@ -1788,7 +1964,9 @@ function frame(now){
       let s=0; for(let i=0;i<48;i++) s+=freqData[i];
       crowdE+=((s/48/255)-crowdE)*.25;
     }
-    Crowd.draw(now/1000,clamp(crowdE*1.7,0,1),kickPulse);
+    const dTar=game.running?.3+.7*((game.layers-1)/(LAYERS.length-1)):.55;
+    crowdD+=(dTar-crowdD)*.03;
+    Crowd.draw(now/1000,clamp(crowdE*1.7,0,1),kickPulse,crowdD);
   }
   // the rig and the light spill around the screen follow the music
   if(!studioVisible()){
@@ -1822,6 +2000,7 @@ addEventListener('keydown',e=>{
   const k=e.key;
   if(k==='Escape'||k==='p'||k==='P'){
     if(!$('#ovl-help').classList.contains('hide')){ $('#ovl-help').classList.add('hide'); return; }
+    if(!$('#ovl-tour').classList.contains('hide')){ endTour(false); return; }
     if(game.running) pauseGame(!game.paused);
     e.preventDefault(); return;
   }
@@ -1863,11 +2042,24 @@ bd.addEventListener('pointerup',e=>{
   tp=null;
 });
 bd.addEventListener('pointercancel',()=>{tp=null;});
-const padMap={'p-left':()=>{tryMove(-1,0);onBeatAction();},'p-right':()=>{tryMove(1,0);onBeatAction();},
-  'p-rot':()=>rotate(1),'p-down':softDrop,'p-drop':hardDrop};
-Object.keys(padMap).forEach(id=>{
-  const b=$('#'+id);
-  b.addEventListener('click',ev=>{ ev.preventDefault(); if(game.running&&!game.paused) padMap[id](); });
+const PAD={
+  'p-left' :{act:()=>{tryMove(-1,0);onBeatAction();},rep:[160,50],buzz:7},
+  'p-right':{act:()=>{tryMove(1,0);onBeatAction();},rep:[160,50],buzz:7},
+  'p-down' :{act:softDrop,rep:[70,65],buzz:4},
+  'p-rot'  :{act:()=>rotate(1),buzz:10},
+  'p-drop' :{act:hardDrop,buzz:20}
+};
+Object.keys(PAD).forEach(id=>{
+  const b=$('#'+id), cfg=PAD[id]; let timer=null;
+  const fire=()=>{ if(!game.running||game.paused||game.over) return; cfg.act(); buzz(cfg.buzz); };
+  const stop=()=>{ b.classList.remove('pressed'); clearTimeout(timer); timer=null; };
+  b.addEventListener('pointerdown',e=>{
+    e.preventDefault(); b.classList.add('pressed'); fire();
+    if(cfg.rep){ const [wait,every]=cfg.rep;
+      timer=setTimeout(function again(){ fire(); timer=setTimeout(again,every); },wait); }
+  });
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,stop));
+  b.addEventListener('contextmenu',e=>e.preventDefault());
 });
 
 /* ============ ui wiring ============ */
@@ -1957,6 +2149,30 @@ $('#restart').addEventListener('click',()=>{ $('#ovl-pause').classList.add('hide
 $('#again').addEventListener('click',()=>startGame());
 $('#to-studio').addEventListener('click',()=>{ $('#ovl-over').classList.add('hide'); game.over=false; showTab('studio'); });
 $('#btn-help').addEventListener('click',()=>$('#ovl-help').classList.remove('hide'));
+$('#help-tour').addEventListener('click',()=>{ $('#ovl-help').classList.add('hide'); showTour(); });
+$('#tour-next').addEventListener('click',()=>{ fxUi(true);
+  if(tourI<TOUR.length-1){ tourI++; renderTour(); } else endTour(true); });
+$('#tour-skip').addEventListener('click',()=>endTour(false));
+$('#copy-card').addEventListener('click',()=>{
+  const note=$('#savehint');
+  try{
+    lastCard.toBlob(bl=>{
+      try{ navigator.clipboard.write([new ClipboardItem({'image/png':bl})]).then(
+        ()=>note.textContent='Card copied — paste it anywhere.',
+        ()=>note.textContent='Copy was blocked here. Press and hold the card to save it.');
+      }catch(e){ note.textContent='Copy was blocked here. Press and hold the card to save it.'; }
+    });
+  }catch(e){ note.textContent='Press and hold the card to save it.'; }
+});
+$('#save-card').addEventListener('click',()=>{
+  const note=$('#savehint');
+  try{
+    const a=document.createElement('a');
+    a.download='techno-blocks-'+game.score+'.png'; a.href=lastCard.toDataURL('image/png');
+    document.body.appendChild(a); a.click(); a.remove();
+    note.textContent='Saved to your downloads.';
+  }catch(e){ note.textContent='Downloads are blocked here. Press and hold the card to save it.'; }
+});
 $('#help-close').addEventListener('click',()=>$('#ovl-help').classList.add('hide'));
 addEventListener('resize',()=>{ if(!studioVisible()) fitBoard(); });
 
@@ -1986,8 +2202,7 @@ $('#go').addEventListener('click',()=>{
   initAudio(); if(ctx.state==='suspended') ctx.resume();
   $('#ovl-start').classList.add('hide');
   startTransport();
-  let seen=false; try{ seen=!!localStorage.getItem('tb-seen'); localStorage.setItem('tb-seen','1'); }catch(e){}
-  if(!seen) toast('Build a beat in Studio, then hit Play.');
+  showTour();
 });
 boot();
 })();
