@@ -1,2 +1,38 @@
-# TechnoBlockz.github.io
-Techno meets Tetris
+# TECHNO // BLOCKS
+
+**Build a techno track, then play a 3D falling-block game locked to its beat.**
+
+Every sound is synthesized live in the browser (no samples), and the game runs on your track's tempo: pieces fall one row per beat, so the track you write sets the difficulty.
+
+**[Play it live](https://luissan1077.github.io/TechnoBlockz.github.io/)** · works on desktop and phone · headphones recommended
+
+![Studio: a 16-step sequencer with kick, clap, hats, rim, bass, acid and stab tracks](docs/studio.png)
+
+## How it works
+
+| Studio | Play |
+|---|---|
+| Lay down a loop on a **16-step grid** with eight synthesized instruments: kick, clap, hat, open hat, rim, bass, acid and stab. Pick a key and scale, set tempo and swing, chain patterns A to D into an arrangement, or start from a preset (Berlin Warehouse, Acid Rave, Minimal, Hard Techno). | Your loop becomes the game's soundtrack. **Pieces fall on the beat.** Each line you clear brings in the next layer of your track, and a minute with no lines drops one back out. Moving on the kick fills the **groove meter**, which multiplies your score. |
+
+![Play: falling blocks over a 3D stage, with score, layers, next piece and groove meter](docs/play.png)
+
+## Product decisions
+
+- **One loop, two modes.** The track you write *is* the game's music and its clock, so building and playing feel like one product instead of two features side by side.
+- **The music is the progress bar.** Instead of a level number, the track itself grows as you play: clearing lines unlocks layers (kick → hats → clap → bass → acid…). Players hear how well they're doing.
+- **Rhythm rewards, not just speed.** The groove multiplier pays off for moving in time, which is the core idea of the game, and gives skilled players a ceiling to chase.
+- **Onboarding in four screens.** A first-run walkthrough explains the loop (build it, then play it; the beat is the clock; lines are instruments; move on the kick) and can be replayed from Instructions.
+- **Built to share.** When a run ends, a **score card** shows your score, lines, level and the layers you reached. Copy or save it and post it, or jump straight back in.
+- **Phone-first controls.** Big thumb-sized buttons for left, right, soft drop, hard drop and rotate, laid out under the board.
+
+<img src="docs/mobile.png" alt="Phone layout: touch controls under the board, and the end-of-run score card" width="520">
+
+## Built with
+
+- **Web Audio API** for every instrument: oscillators, filters and envelopes scheduled with a look-ahead clock so the sequencer stays sample-accurate.
+- **three.js** for the 3D stage behind the board.
+- Vanilla JavaScript, HTML and CSS in a single file. No build step and no backend; it's hosted on GitHub Pages.
+
+## Run it locally
+
+Download `index.html` and open it in a browser, or serve the folder with any static server.
