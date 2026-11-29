@@ -21,9 +21,7 @@
 <meta name="twitter:image" content="https://luissan1077.github.io/TechnoBlockz.github.io/og.jpg">
 <meta name="theme-color" content="#04060c">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%2304060c'/%3E%3Crect x='8' y='8' width='22' height='22' fill='%236ad6ff'/%3E%3Crect x='34' y='8' width='22' height='22' fill='%239b5cff'/%3E%3Crect x='8' y='34' width='22' height='22' fill='%239b5cff'/%3E%3Crect x='34' y='34' width='22' height='22' fill='%236effc8'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Chakra+Petch:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
 /* VOICE: a basement rave flyer photocopied one time too many.
    IDEA: a machine faceplate — screen printed, grainy, lit by the playfield behind it.
@@ -136,7 +134,7 @@ select{background:var(--well);border:1px solid var(--edge);padding:6px 8px;font-
 .seg button+button{border-left:1px solid var(--edge)}
 .seg button[aria-checked="true"]{background:var(--teal);color:#04110e}
 .timeline{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;transition:opacity .2s}
-.timeline.off{opacity:.5}
+.timeline.off .tbar b{opacity:.55}.timeline.off .tbar{border-top-color:color-mix(in srgb,var(--pc) 55%,transparent)}
 .tbar{--pc:var(--teal);width:100%;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0 8px;border:1px solid var(--edge);
   border-top:3px solid var(--pc);background:var(--well);cursor:pointer;transition:background .15s,box-shadow .15s}
 .tbar small{font:700 9.5px var(--sans);letter-spacing:.06em;color:var(--dim)}
@@ -286,9 +284,18 @@ select{background:var(--well);border:1px solid var(--edge);padding:6px 8px;font-
   *{transition:none!important}
   #strobe{display:none}
 }
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.skip{position:fixed;left:12px;top:-60px;z-index:999;background:var(--teal);color:#04070a;padding:10px 16px;font:700 13px var(--sans);text-decoration:none}
+.skip:focus{top:12px}
+@media (pointer:coarse),(max-width:760px){
+  .tabs button,.hbtn,.pill,.ptool,.seg button,select{min-height:44px}
+  .ms{width:34px;height:32px}
+  input[type=range]{height:32px}
+}
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to the beat maker</a>
 <canvas id="crowd" aria-hidden="true"></canvas>
 <div id="grain" aria-hidden="true"></div>
 <div id="strobe" aria-hidden="true"></div>
@@ -307,7 +314,8 @@ select{background:var(--well);border:1px solid var(--edge);padding:6px 8px;font-
   </div>
 </header>
 
-<main>
+<main id="main">
+<h1 class="sr-only">Techno Blocks: a techno beat maker and a falling-block game played to your beat</h1>
 <!-- ===================== STUDIO ===================== -->
 <section id="studio" role="tabpanel" aria-labelledby="tab-studio">
   <div class="panel" style="margin-bottom:16px">
@@ -412,7 +420,7 @@ select{background:var(--well);border:1px solid var(--edge);padding:6px 8px;font-
 </main>
 
 <!-- ===================== OVERLAYS ===================== -->
-<div class="ovl" id="ovl-start">
+<div class="ovl" id="ovl-start" role="dialog" aria-modal="true" aria-label="Welcome">
   <div class="box" style="text-align:center">
     <h2>Techno<br>Blocks</h2>
     <p>Build a techno track, then play a 3D falling-block game locked to its beat. Every sound is synthesized live in your browser — no samples.</p>
@@ -421,7 +429,7 @@ select{background:var(--well);border:1px solid var(--edge);padding:6px 8px;font-
   </div>
 </div>
 
-<div class="ovl hide" id="ovl-tour">
+<div class="ovl hide" id="ovl-tour" role="dialog" aria-modal="true" aria-label="Instructions">
   <div class="box">
     <div class="tour" id="tour-body"></div>
     <div class="dots" id="tour-dots"></div>
@@ -432,7 +440,7 @@ select{background:var(--well);border:1px solid var(--edge);padding:6px 8px;font-
   </div>
 </div>
 
-<div class="ovl hide" id="ovl-help">
+<div class="ovl hide" id="ovl-help" role="dialog" aria-modal="true" aria-label="How to play">
   <div class="box">
     <h2 class="sm">Controls</h2>
     <div class="keys">
@@ -457,7 +465,7 @@ select{background:var(--well);border:1px solid var(--edge);padding:6px 8px;font-
   </div>
 </div>
 
-<div class="ovl hide" id="ovl-pause">
+<div class="ovl hide" id="ovl-pause" role="dialog" aria-modal="true" aria-label="Paused">
   <div class="box">
     <h2 class="sm">Paused</h2>
     <div class="gctl" style="margin-bottom:10px"><span class="lab">Music <span class="v num" id="v-mus">100</span></span>
@@ -469,7 +477,7 @@ select{background:var(--well);border:1px solid var(--edge);padding:6px 8px;font-
   </div>
 </div>
 
-<div class="ovl hide" id="ovl-over">
+<div class="ovl hide" id="ovl-over" role="dialog" aria-modal="true" aria-label="Game over">
   <div class="box">
     <h2>Track over</h2>
     <div class="final">
@@ -490,7 +498,7 @@ select{background:var(--well);border:1px solid var(--edge);padding:6px 8px;font-
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="vendor/three.min.js"></script>
 <script>
 (()=>{'use strict';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -1870,7 +1878,7 @@ function applyFont(id){
   look.font=f.id;
   let l=$('#fontlink');
   if(!l){ l=document.createElement('link'); l.rel='stylesheet'; l.id='fontlink'; document.head.appendChild(l); }
-  l.href='https://fonts.googleapis.com/css2?'+f.q+'&display=swap';
+  if(f.id!=='anton') l.href='https://fonts.googleapis.com/css2?'+f.q+'&display=swap';
   const r=document.documentElement.style;
   r.setProperty('--disp',f.disp+',Impact,Haettenschweiler,"Arial Narrow Bold",system-ui,sans-serif');
   r.setProperty('--sans',f.sans+',system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif');
@@ -2226,7 +2234,7 @@ $('#resume').addEventListener('click',()=>pauseGame(false));
 $('#restart').addEventListener('click',()=>{ $('#ovl-pause').classList.add('hide'); startGame(); });
 $('#again').addEventListener('click',()=>startGame());
 $('#to-studio').addEventListener('click',()=>{ $('#ovl-over').classList.add('hide'); game.over=false; showTab('studio'); });
-$('#btn-help').addEventListener('click',()=>$('#ovl-help').classList.remove('hide'));
+$('#btn-help').addEventListener('click',()=>{ $('#ovl-help').classList.remove('hide'); $('#help-close').focus(); });
 $('#help-tour').addEventListener('click',()=>{ $('#ovl-help').classList.add('hide'); showTour(); });
 $('#tour-next').addEventListener('click',()=>{ fxUi(true);
   if(tourI<TOUR.length-1){ tourI++; renderTour(); } else endTour(true); });
@@ -2251,7 +2259,7 @@ $('#save-card').addEventListener('click',()=>{
     note.textContent='Saved to your downloads.';
   }catch(e){ note.textContent='Downloads are blocked here. Press and hold the card to save it.'; }
 });
-$('#help-close').addEventListener('click',()=>$('#ovl-help').classList.add('hide'));
+$('#help-close').addEventListener('click',()=>{ $('#ovl-help').classList.add('hide'); $('#btn-help').focus(); });
 addEventListener('resize',()=>{ if(!studioVisible()) fitBoard(); });
 
 /* ============ boot ============ */
