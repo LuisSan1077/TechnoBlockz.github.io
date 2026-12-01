@@ -6,7 +6,7 @@ Every sound is synthesized live in the browser (no samples), and the game runs o
 
 **[Play it live](https://luissan1077.github.io/TechnoBlockz.github.io/)** · works on desktop and phone · headphones recommended
 
-![Studio: a 16-step sequencer with kick, clap, hats, rim, bass, acid and stab tracks](docs/studio.png)
+![Studio: a drum-machine style 16-step sequencer with light-up step keys for kick, clap, hats, rim, bass, acid and stab](docs/studio.png)
 
 ## How it works
 
@@ -14,7 +14,7 @@ Every sound is synthesized live in the browser (no samples), and the game runs o
 |---|---|
 | Lay down a loop on a **16-step grid** with eight synthesized instruments: kick, clap, hat, open hat, rim, bass, acid and stab. Pick a key and scale, set tempo and swing, chain patterns A to D into an arrangement, or start from a preset (Berlin Warehouse, Acid Rave, Minimal, Hard Techno). | Your loop becomes the game's soundtrack. **Pieces fall on the beat.** Each line you clear brings in the next layer of your track, and a minute with no lines drops one back out. Moving on the kick fills the **groove meter**, which multiplies your score. |
 
-![Play: falling blocks over a 3D stage, with score, layers, next piece and groove meter](docs/play.png)
+![Play: falling blocks over a 3D DJ booth, with an LCD score, the track's lineup of layers, the next pieces and the groove meter](docs/play.png)
 
 ## Product decisions
 
@@ -24,8 +24,9 @@ Every sound is synthesized live in the browser (no samples), and the game runs o
 - **Onboarding in four screens.** A first-run walkthrough explains the loop (build it, then play it; the beat is the clock; lines are instruments; move on the kick) and can be replayed from Instructions.
 - **Built to share.** When a run ends, a **score card** shows your score, lines, level and the layers you reached. Copy or save it and post it, or jump straight back in.
 - **Phone-first controls.** Big thumb-sized buttons for left, right, soft drop, hard drop and rotate, laid out under the board.
+- **It looks like the gear it imitates.** The interface is styled as drum-machine hardware: every button is a key that sinks when you press it, a light shows what's switched on, numbers sit on small LCD screens, and the beatmaker's step keys are color-coded by beat. Each falling piece is a different piece of studio gear (light pads, fader ridges, speaker grilles, chrome plates), and clearing a line announces the instrument it brings in.
 
-<img src="docs/mobile.png" alt="Phone layout: touch controls under the board, and the end-of-run score card" width="520">
+<img src="docs/mobile.png" alt="Phone layout: the board with touch keys underneath, and the studio stacked for a narrow screen" width="520">
 
 ## Built with
 
@@ -39,6 +40,6 @@ Download `index.html` and open it in a browser, or serve the folder with any sta
 
 ## Credits and privacy
 
-- Fonts: Anton, Chakra Petch and Share Tech Mono, self-hosted under the SIL Open Font License 1.1 (`fonts/OFL.txt`). three.js r128, self-hosted (MIT, `vendor/THREE-LICENSE.txt`).
+- Fonts: Big Shoulders Display, Barlow, Barlow Condensed, VT323, Anton, Chakra Petch and Share Tech Mono, self-hosted under the SIL Open Font License 1.1 (`fonts/OFL.txt`). three.js r128, self-hosted (MIT, `vendor/THREE-LICENSE.txt`).
 - All sounds are synthesized in the browser; no samples.
 - Your song is saved only in this browser's local storage (`tb-song`). No cookies, analytics or third-party requests.
