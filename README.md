@@ -40,6 +40,6 @@ Download `index.html` and open it in a browser, or serve the folder with any sta
 
 ## Credits and privacy
 
-- Fonts: Big Shoulders Display, Barlow, Barlow Condensed, VT323, Anton, Chakra Petch and Share Tech Mono, self-hosted under the SIL Open Font License 1.1 (`fonts/OFL.txt`). three.js r128, self-hosted (MIT, `vendor/THREE-LICENSE.txt`).
+- Fonts: Big Shoulders Display, Barlow, Barlow Condensed, VT323, Anton, Chakra Petch and Share Tech Mono, self-hosted under the SIL Open Font License 1.1 (`fonts/OFL.txt` and `fonts/OFL-*.txt`). three.js r128, self-hosted (MIT, `vendor/THREE-LICENSE.txt`).
 - All sounds are synthesized in the browser; no samples.
 - Your song and your best score are saved only in this browser's local storage (`tb-song` and `tb-best`). No cookies, analytics or third-party requests.
