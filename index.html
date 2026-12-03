@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Techno Blocks</title>
-<meta name="description" content="Build a techno track in the studio, then play a 3D falling-block game locked to your beat. Every sound is synthesized live in the browser.">
+<meta name="description" content="Build a techno track in the studio, then play a 3D falling-block game locked to your beat. Sampled drums and live-synthesized bass, acid and stabs.">
 <link rel="canonical" href="https://luissan1077.github.io/TechnoBlockz.github.io/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Techno Blocks">
@@ -599,7 +599,7 @@ select{background:var(--lcdbg);color:var(--teal);border:0;border-radius:5px;box-
 <div class="ovl" id="ovl-start" role="dialog" aria-modal="true" aria-label="Welcome">
   <div class="box" style="text-align:center">
     <h2>Techno<br>Blocks</h2>
-    <p>Build a techno track, then play a 3D falling-block game locked to its beat. Every sound is synthesized live in your browser — no samples.</p>
+    <p>Build a techno track, then play a 3D falling-block game locked to its beat. Sampled drums, with the bass, acid and stabs synthesized live in your browser.</p>
     <button class="big" id="go">Enter the warehouse</button>
     <p style="font-size:12px;margin:14px 0 0">Headphones recommended. Volume starts at 80%.</p>
   </div>
@@ -789,6 +789,7 @@ function initAudio(){
     const sd=ctx.createGain(); sd.gain.value=DLY_SEND[t.id]; g.connect(sd).connect(delayIn);
     bus[t.id]=g; send[t.id]={verb:sv,delay:sd};
   });
+  loadSamples();
   const n=Math.floor(ctx.sampleRate*2.5); noiseBuf=ctx.createBuffer(2,n,ctx.sampleRate);
   for(let ch=0;ch<2;ch++){ const d=noiseBuf.getChannelData(ch); for(let i=0;i<n;i++) d[i]=Math.random()*2-1; }
 }
@@ -807,6 +808,36 @@ function env(g,t,peak,atk,dec,hold){
 }
 function sat(amount,out){ const w=ctx.createWaveShaper(); w.curve=shaper(amount); w.oversample='2x'; if(out) w.connect(out); return w; }
 
+/* --- drum samples: one-shots in sounds/, decoded once when audio starts.
+   Until they arrive, or if they can't be fetched (index.html opened from file://),
+   each drum falls back to its synthesized voice. Replace a WAV to change a drum. --- */
+const SAMPLE_IDS=['kick','clap','hat','ohat','rim'];
+const samples={};
+let samplesReady=Promise.resolve();
+function loadSamples(){
+  samplesReady=Promise.all(SAMPLE_IDS.map(id=>
+    fetch('sounds/'+id+'.wav')
+      .then(r=>{ if(!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      .then(b=>new Promise((res,rej)=>ctx.decodeAudioData(b,res,rej)))
+      .then(buf=>{ samples[id]=buf; })
+      .catch(()=>{})));
+}
+// play a one-shot: rate follows the tape stop, cut = seconds before a short fade-out
+function shot(id,t,o,vol,rate,cut,pan,hpf){
+  const s=ctx.createBufferSource(); s.buffer=samples[id];
+  const r=rate*tapeF; s.playbackRate.value=r;
+  const g=gain(vol); let n=s;
+  if(hpf){ const f=filt('highpass',hpf,.7); n.connect(f); n=f; }
+  n.connect(g);
+  if(pan) g.connect(panner(pan)).connect(o); else g.connect(o);
+  const len=samples[id].duration/r;
+  if(cut!=null && cut<len){
+    g.gain.setValueAtTime(vol,t+cut);
+    g.gain.exponentialRampToValueAtTime(.0001,t+cut+.045);
+    s.start(t); s.stop(t+cut+.05);
+  } else { s.start(t); s.stop(t+len+.01); }
+}
+
 /* --- sidechain: every kick pulls the rest of the mix down and lets it breathe back --- */
 function pump(t,depth){
   if(!duck) return;
@@ -819,9 +850,13 @@ function pump(t,depth){
 }
 
 /* --- instruments --- */
+// levels matched to the earlier voices, so existing songs keep their mix
+const ACID_GAIN=.84, STAB_GAIN=.87;
+const KICK_GAIN=1.13, CLAP_GAIN=.13, HAT_GAIN=.52, OHAT_GAIN=.71, RIM_GAIN=.068;
 function kick(t,k,acc,out){
   k=k==null?.5:k; const o=out||bus.kick;
   const dec=.22+k*.62, pk=acc?1.25:1;
+  if(samples.kick){ shot('kick',t,o,KICK_GAIN*pk,1,dec); if(o===bus.kick) pump(t,acc?.62:.55); return; }
   const w=sat(2.6,o), lp=filt('lowpass',7200); w.connect(lp).connect(o);
   const sub=ctx.createOscillator(), sg=gain(0); sub.type='sine';
   sub.frequency.setValueAtTime(132*tapeF,t);
@@ -837,6 +872,7 @@ function kick(t,k,acc,out){
 }
 function clap(t,k,acc,out){
   k=k==null?.5:k; const o=out||bus.clap;
+  if(samples.clap){ shot('clap',t,o,CLAP_GAIN*(acc?1:.86),.92+k*.16,.2+k*.36); return; }
   const bp=filt('bandpass',980+k*900,1.9), pk2=filt('peaking',1500,1.6); pk2.gain.value=6;
   const hp=filt('highpass',480), g=gain(acc?1:.86);
   bp.connect(pk2).connect(hp).connect(g).connect(o);
@@ -853,6 +889,8 @@ const HAT_R=[2,3,4.16,5.43,6.79,8.21];
 function hat(t,k,acc,open,out){
   k=k==null?.5:k; const o=out||(open?bus.ohat:bus.hat);
   const dec=open?(.16+k*.5):(.028+k*.055);
+  if(open && samples.ohat){ shot('ohat',t,o,OHAT_GAIN*(acc?1.3:1),1,dec+.04,-.12,6200); return; }
+  if(!open && samples.hat){ shot('hat',t,o,HAT_GAIN*(acc?1.3:1),.9+k*.22,null,.14,6000+k*2400); return; }
   const bp=filt('bandpass',9200+k*2600,.9), hp=filt('highpass',open?6200:7400);
   const g=gain(0), p=panner(open?-.12:.14);
   bp.connect(hp).connect(g).connect(p).connect(o);
@@ -865,6 +903,7 @@ function hat(t,k,acc,open,out){
 }
 function rim(t,k,acc,out){
   k=k==null?.5:k; const o=out||bus.rim;
+  if(samples.rim){ shot('rim',t,o,RIM_GAIN*(acc?1.35:1),(1180+k*1400)/1880,null,-.22); return; }
   const f=(1180+k*1400)*tapeF, g=gain(0), bp=filt('bandpass',f*1.5,7), p=panner(-.22);
   bp.connect(g).connect(p).connect(o); env(g,t,acc?.62:.46,.0008,.042);
   const c=ctx.createOscillator(); c.type='square'; c.frequency.value=f;
@@ -898,37 +937,61 @@ function bass(t,m,k,acc,out,prev){
 }
 function acid(t,m,k,acc,out,prev){
   k=k==null?.5:k; const o=out||bus.acid;
-  const f=hz(m)*tapeF, dur=acc?.38:.24;
+  const f=hz(m)*tapeF, fdec=acc?.17:.24;
+  // the amp holds for the step like a 303 gate, instead of plucking away;
+  // a slid note holds a little past its step so it runs into the next one
+  const gate=stepDur()*(prev?1.02:.7), rel=.018;
   const w=sat(3.4,o), post=gain(.5); w.connect(post).connect(o);
-  const lp=filt('lowpass',200,3+k*19); lp.connect(w);
-  const g=gain(0); g.connect(lp);
+  // 24 dB/oct like the real thing: a resonant stage into a gentle second stage
+  const lp1=filt('lowpass',200,3+k*19), lp2=filt('lowpass',250,.6);
+  lp1.connect(lp2).connect(w);
+  const g=gain(0); g.connect(lp1);
   const os=ctx.createOscillator(); os.type='sawtooth';
   if(prev){ os.frequency.setValueAtTime(hz(prev)*tapeF,t); os.frequency.exponentialRampToValueAtTime(f,t+.06); }
   else os.frequency.setValueAtTime(f,t);
   os.connect(g);
   const top=(1500+k*3400)*(acc?1.9:1);
-  lp.frequency.setValueAtTime(190,t);
-  lp.frequency.exponentialRampToValueAtTime(Math.min(11000,top),t+.028);
-  lp.frequency.exponentialRampToValueAtTime(210,t+dur);
-  env(g,t,acc?.75:.56,.004,dur);
-  os.start(t); os.stop(t+dur+.06);
+  [[lp1,1],[lp2,1.3]].forEach(([l,mul])=>{
+    l.frequency.setValueAtTime(190*mul,t);
+    l.frequency.exponentialRampToValueAtTime(Math.min(11000,top*mul),t+.028);
+    l.frequency.exponentialRampToValueAtTime(210*mul,t+fdec+.03);
+  });
+  const pk=(acc?.75:.56)*ACID_GAIN;
+  g.gain.setValueAtTime(.0001,t);
+  g.gain.exponentialRampToValueAtTime(pk,t+.004);
+  g.gain.setValueAtTime(pk,t+gate);
+  g.gain.exponentialRampToValueAtTime(.0001,t+gate+rel);
+  os.start(t); os.stop(t+gate+rel+.02);
 }
 function stab(t,m,k,acc,out){
   k=k==null?.5:k; const o=out||bus.stab;
   const dur=.34+k*.6;
-  const lp=filt('lowpass',800,1.1), g=gain(0);
-  lp.connect(g);
+  const lp=filt('lowpass',800,1.6), lp2=filt('lowpass',800,.5), g=gain(0);
+  lp.connect(lp2).connect(g);
   // haas-style width: a few ms of delay on one side
   const l=panner(-.55), r=panner(.55), dl=ctx.createDelay(.05); dl.delayTime.value=.013;
   g.connect(l).connect(o); g.connect(dl).connect(r); r.connect(o);
-  lp.frequency.setValueAtTime(700+k*4200,t);
-  lp.frequency.exponentialRampToValueAtTime(520,t+dur);
-  env(g,t,acc?.46:.34,.014,dur,.02);
-  [[0,-9],[3,0],[7,9],[12,-5],[15,6]].forEach(([iv,det],i)=>{
-    const os=ctx.createOscillator(); os.type=i===4?'triangle':'sawtooth';
-    os.frequency.value=hz(m+iv)*tapeF; os.detune.value=det;
-    const og=gain(i>2?.28:.42); os.connect(og).connect(lp); os.start(t); os.stop(t+dur+.1);
+  // the filter snaps open and closes fast, the classic techno chord-stab pluck;
+  // Shimmer opens it further and slows the close
+  const open=900+k*4800;
+  [lp,lp2].forEach(f=>{
+    f.frequency.setValueAtTime(open,t);
+    f.frequency.exponentialRampToValueAtTime(Math.max(480,open*.25),t+.1+k*.14);
+    f.frequency.exponentialRampToValueAtTime(400,t+dur);
   });
+  env(g,t,(acc?.46:.34)*STAB_GAIN,.004,dur,.02);
+  // two detuned saws per chord tone for a thick, moving sound
+  [[0,-9],[3,0],[7,9],[12,-5],[15,6]].forEach(([iv,det],i)=>{
+    const fr=hz(m+iv)*tapeF;
+    [det-7,det+7].forEach(d=>{
+      const os=ctx.createOscillator(); os.type=i===4?'triangle':'sawtooth';
+      os.frequency.value=fr; os.detune.value=d;
+      const og=gain(i>2?.2:.3); os.connect(og).connect(lp); os.start(t); os.stop(t+dur+.1);
+    });
+  });
+  // a sine an octave under the root gives the chord body
+  const sb=ctx.createOscillator(), sg=gain(.22); sb.type='sine'; sb.frequency.value=hz(m-12)*tapeF;
+  sb.connect(sg).connect(lp); sb.start(t); sb.stop(t+dur+.1);
 }
 function playCell(tid,t,deg,k,acc,prev){
   switch(tid){

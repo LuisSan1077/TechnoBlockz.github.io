@@ -2,7 +2,7 @@
 
 **Build a techno track, then play a 3D falling-block game locked to its beat.**
 
-Every sound is synthesized live in the browser (no samples), and the game runs on your track's tempo: pieces fall one row per beat, so the track you write sets the difficulty.
+The drums play one-shot samples and the bass, acid and stab are synthesized live in the browser. The game runs on your track's tempo: pieces fall one row per beat, so the track you write sets the difficulty.
 
 **[Play it live](https://luissan1077.github.io/TechnoBlockz.github.io/)** · works on desktop and phone · headphones recommended
 
@@ -12,7 +12,7 @@ Every sound is synthesized live in the browser (no samples), and the game runs o
 
 | Studio | Play |
 |---|---|
-| Lay down a loop on a **16-step grid** with eight synthesized instruments: kick, clap, hat, open hat, rim, bass, acid and stab. Pick a key and scale, set tempo and swing, chain patterns A to D into an arrangement, or start from a preset (Berlin Warehouse, Acid Rave, Minimal, Hard Techno). | Your loop becomes the game's soundtrack. **Pieces fall on the beat.** Each line you clear brings in the next layer of your track, and a minute with no lines drops one back out. Moving on the kick fills the **groove meter**, which multiplies your score. |
+| Lay down a loop on a **16-step grid** with eight instruments: kick, clap, hat, open hat, rim, bass, acid and stab. Pick a key and scale, set tempo and swing, chain patterns A to D into an arrangement, or start from a preset (Berlin Warehouse, Acid Rave, Minimal, Hard Techno). | Your loop becomes the game's soundtrack. **Pieces fall on the beat.** Each line you clear brings in the next layer of your track, and a minute with no lines drops one back out. Moving on the kick fills the **groove meter**, which multiplies your score. |
 
 ![Play: falling blocks over a 3D DJ booth, with an LCD score, the track's lineup of layers, the next pieces and the groove meter](docs/play.png)
 
@@ -30,16 +30,18 @@ Every sound is synthesized live in the browser (no samples), and the game runs o
 
 ## Built with
 
-- **Web Audio API** for every instrument: oscillators, filters and envelopes scheduled with a look-ahead clock so the sequencer stays sample-accurate.
+- **Web Audio API** for every instrument, scheduled with a look-ahead clock so the sequencer stays sample-accurate. Kick, clap, hats and rim play WAV one-shots from `sounds/`; bass, acid (a 24 dB/oct 303-style filter with a gated amp) and stab (detuned saws with a plucked filter) are synthesized from oscillators, filters and envelopes.
 - **three.js** for the 3D stage behind the board.
 - Vanilla JavaScript, HTML and CSS in a single file. No build step and no backend; it's hosted on GitHub Pages.
 
 ## Run it locally
 
-Download `index.html` and open it in a browser, or serve the folder with any static server.
+Serve the folder with any static server (for example `npx serve .`) and open it in a browser. If you open `index.html` straight from disk, the browser blocks the drum samples, so the drums fall back to their synthesized versions.
+
+To change a drum sound, replace its file in `sounds/` (`kick.wav`, `clap.wav`, `hat.wav`, `ohat.wav`, `rim.wav`) with any short mono or stereo WAV.
 
 ## Credits and privacy
 
 - Fonts: Big Shoulders Display, Barlow, Barlow Condensed, VT323, Anton, Chakra Petch and Share Tech Mono, self-hosted under the SIL Open Font License 1.1 (`fonts/OFL.txt` and `fonts/OFL-*.txt`). three.js r128, self-hosted (MIT, `vendor/THREE-LICENSE.txt`).
-- All sounds are synthesized in the browser; no samples.
+- Drum samples in `sounds/` were synthesized for this project, and are free to reuse. Everything else is synthesized in the browser.
 - Your song and your best score are saved only in this browser's local storage (`tb-song` and `tb-best`). No cookies, analytics or third-party requests.
