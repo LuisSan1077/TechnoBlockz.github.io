@@ -706,7 +706,15 @@ let editSlot=0, playSlot=0, chainPos=0;
 
 function midiOf(tid,deg){
   const sc=SCALES[song.scale][1], d=deg-1, oct=Math.floor(d/sc.length);
-  return BASE[tid]+song.key+sc[((d%sc.length)+sc.length)%sc.length]+12*oct;
+  // the bass root stays between F#1 and F2, where techno basslines sit, whatever key is picked
+  const key=(tid==='bass' && song.key>=6)? song.key-12 : song.key;
+  return BASE[tid]+key+sc[((d%sc.length)+sc.length)%sc.length]+12*oct;
+}
+// a stab chord built from the scale itself (root, 3rd, 5th, octave, 10th),
+// so every chord stays in key
+function chordOf(deg){
+  const L=SCALES[song.scale][1].length;
+  return [0,2,4,L,L+2].map(o=>midiOf('stab',deg+o));
 }
 const hz=m=>440*Math.pow(2,(m-69)/12);
 const noteName=m=>KEYS[((m%12)+12)%12]+(Math.floor(m/12)-1);
@@ -874,72 +882,104 @@ function rim(t,k,acc,out){
   const n=noise(), ng=gain(0); env(ng,t,.2,.0008,.02);
   n.connect(filt('highpass',3000)).connect(ng).connect(o); n.start(t); n.stop(t+.05);
 }
-function bass(t,m,k,acc,out,prev){
+// levels matched to the earlier voices, so saved songs keep their mix
+const BASS_GAIN=.68, ACID_GAIN=.7, STAB_GAIN=.81;
+function bass(t,m,k,acc,out){
   k=k==null?.5:k; const o=out||bus.bass;
-  const f=hz(m)*tapeF, dur=.3;
-  const w=sat(1.5,o);
-  const lp1=filt('lowpass',400,7), lp2=filt('lowpass',400,.7);
+  const f=hz(m)*tapeF, sd=stepDur();
+  // short and punchy: gated to under two steps so offbeat notes never smear into the kick
+  const dur=Math.min(.32,sd*1.7);
+  const bo=gain(BASS_GAIN); bo.connect(o);
+  const w=sat(1.8,bo);
+  const lp1=filt('lowpass',400,5), lp2=filt('lowpass',400,.7);
   lp1.connect(lp2).connect(w);
   const g=gain(0); g.connect(lp1);
-  const co=(240+k*2100)*(acc?1.5:1);
+  const co=(180+k*1900)*(acc?1.5:1);
   [lp1,lp2].forEach(l=>{
-    l.frequency.cancelScheduledValues(t);
-    l.frequency.setValueAtTime(co,t);
-    l.frequency.exponentialRampToValueAtTime(Math.max(110,co*.42),t+dur*.9);
+    l.frequency.setValueAtTime(co*1.6,t);
+    l.frequency.exponentialRampToValueAtTime(Math.max(90,co*.35),t+dur*.7);
   });
-  env(g,t,acc?.9:.74,.005,dur,.02);
-  [[0,'sawtooth',-8],[1,'sawtooth',8],[2,'sine',0]].forEach(([i,type,det])=>{
+  env(g,t,acc?.9:.74,.003,dur*.65,dur*.35);
+  // two detuned saws for growl, a sine at the same pitch for weight
+  [['sawtooth',-7,.38],['sawtooth',7,.38],['sine',0,.85]].forEach(([type,det,lv])=>{
     const os=ctx.createOscillator(); os.type=type; os.detune.value=det;
-    const ff=i===2?f/2:f;
-    if(prev){ os.frequency.setValueAtTime(hz(prev)*tapeF/(i===2?2:1),t); os.frequency.exponentialRampToValueAtTime(ff,t+.045); }
-    else os.frequency.setValueAtTime(ff,t);
-    const og=gain(i===2?.7:.45); os.connect(og).connect(g); os.start(t); os.stop(t+dur+.1);
+    os.frequency.setValueAtTime(f,t);
+    const og=gain(lv); os.connect(og).connect(g); os.start(t); os.stop(t+dur+.05);
   });
 }
-function acid(t,m,k,acc,out,prev){
+function acid(t,m,k,acc,out,prev,tie){
   k=k==null?.5:k; const o=out||bus.acid;
-  const f=hz(m)*tapeF, dur=acc?.38:.24;
-  const w=sat(3.4,o), post=gain(.5); w.connect(post).connect(o);
-  const lp=filt('lowpass',200,3+k*19); lp.connect(w);
-  const g=gain(0); g.connect(lp);
+  const f=hz(m)*tapeF, sd=stepDur(), fdec=acc?.17:.24;
+  // the amp holds for the step like a 303 gate instead of plucking away;
+  // a tied note holds into the next step so the slide joins them
+  const gate=tie? sd*1.06 : sd*.62, rel=.016;
+  const ao=gain(ACID_GAIN); ao.connect(o);
+  const w=sat(3.4,ao), post=gain(.5); w.connect(post).connect(ao);
+  // 24 dB/oct like the real thing: a resonant stage into a gentle second stage
+  const lp1=filt('lowpass',200,3+k*19), lp2=filt('lowpass',260,.6);
+  lp1.connect(lp2).connect(w);
+  const g=gain(0); g.connect(lp1);
   const os=ctx.createOscillator(); os.type='sawtooth';
-  if(prev){ os.frequency.setValueAtTime(hz(prev)*tapeF,t); os.frequency.exponentialRampToValueAtTime(f,t+.06); }
+  if(prev){ os.frequency.setValueAtTime(hz(prev)*tapeF,t); os.frequency.exponentialRampToValueAtTime(f,t+.055); }
   else os.frequency.setValueAtTime(f,t);
   os.connect(g);
-  const top=(1500+k*3400)*(acc?1.9:1);
-  lp.frequency.setValueAtTime(190,t);
-  lp.frequency.exponentialRampToValueAtTime(Math.min(11000,top),t+.028);
-  lp.frequency.exponentialRampToValueAtTime(210,t+dur);
-  env(g,t,acc?.75:.56,.004,dur);
-  os.start(t); os.stop(t+dur+.06);
+  const top=(1300+k*3400)*(acc?2:1);
+  [[lp1,1],[lp2,1.3]].forEach(([l,mul])=>{
+    // a slid note doesn't retrigger the filter, just like a 303
+    if(prev){ l.frequency.setValueAtTime(Math.min(11000,top*.45*mul),t); }
+    else {
+      l.frequency.setValueAtTime(190*mul,t);
+      l.frequency.exponentialRampToValueAtTime(Math.min(11000,top*mul),t+.025);
+    }
+    l.frequency.exponentialRampToValueAtTime(210*mul,t+fdec+.03);
+  });
+  const pk=acc?.78:.56;
+  g.gain.setValueAtTime(.0001,t);
+  g.gain.exponentialRampToValueAtTime(pk,t+(prev?.012:.004));
+  g.gain.setValueAtTime(pk,t+gate);
+  g.gain.exponentialRampToValueAtTime(.0001,t+gate+rel);
+  os.start(t); os.stop(t+gate+rel+.02);
 }
-function stab(t,m,k,acc,out){
+function stab(t,notes,k,acc,out){
   k=k==null?.5:k; const o=out||bus.stab;
   const dur=.34+k*.6;
-  const lp=filt('lowpass',800,1.1), g=gain(0);
-  lp.connect(g);
+  const lp=filt('lowpass',800,1.6), lp2=filt('lowpass',800,.5), g=gain(0);
+  lp.connect(lp2).connect(g);
   // haas-style width: a few ms of delay on one side
   const l=panner(-.55), r=panner(.55), dl=ctx.createDelay(.05); dl.delayTime.value=.013;
   g.connect(l).connect(o); g.connect(dl).connect(r); r.connect(o);
-  lp.frequency.setValueAtTime(700+k*4200,t);
-  lp.frequency.exponentialRampToValueAtTime(520,t+dur);
-  env(g,t,acc?.46:.34,.014,dur,.02);
-  [[0,-9],[3,0],[7,9],[12,-5],[15,6]].forEach(([iv,det],i)=>{
-    const os=ctx.createOscillator(); os.type=i===4?'triangle':'sawtooth';
-    os.frequency.value=hz(m+iv)*tapeF; os.detune.value=det;
-    const og=gain(i>2?.28:.42); os.connect(og).connect(lp); os.start(t); os.stop(t+dur+.1);
+  // the filter snaps open and closes fast, the classic techno chord-stab pluck;
+  // Shimmer opens it further and slows the close
+  const open=900+k*4800;
+  [lp,lp2].forEach(f=>{
+    f.frequency.setValueAtTime(open,t);
+    f.frequency.exponentialRampToValueAtTime(Math.max(480,open*.25),t+.1+k*.14);
+    f.frequency.exponentialRampToValueAtTime(400,t+dur);
   });
+  env(g,t,(acc?.46:.34)*STAB_GAIN,.004,dur,.02);
+  // two detuned saws per chord tone for a thick, moving sound
+  notes.forEach((m,i)=>{
+    const fr=hz(m)*tapeF, det=[-9,0,9,-5,6][i]||0;
+    [det-7,det+7].forEach(d=>{
+      const os=ctx.createOscillator(); os.type=i===4?'triangle':'sawtooth';
+      os.frequency.value=fr; os.detune.value=d;
+      const og=gain(i>2?.2:.3); os.connect(og).connect(lp); os.start(t); os.stop(t+dur+.1);
+    });
+  });
+  // a sine an octave under the root gives the chord body
+  const sb=ctx.createOscillator(), sg=gain(.22); sb.type='sine'; sb.frequency.value=hz(notes[0]-12)*tapeF;
+  sb.connect(sg).connect(lp); sb.start(t); sb.stop(t+dur+.1);
 }
-function playCell(tid,t,deg,k,acc,prev){
+function playCell(tid,t,deg,k,acc,prev,tie){
   switch(tid){
     case 'kick': kick(t,k,acc); break;
     case 'clap': clap(t,k,acc); break;
     case 'hat' : hat(t,k,acc,false); break;
     case 'ohat': hat(t,k,acc,true); break;
     case 'rim' : rim(t,k,acc); break;
-    case 'bass': bass(t,midiOf('bass',deg),k,acc,null,prev); break;
-    case 'acid': acid(t,midiOf('acid',deg),k,acc,null,prev); break;
-    case 'stab': stab(t,midiOf('stab',deg),k,acc); break;
+    case 'bass': bass(t,midiOf('bass',deg),k,acc); break;
+    case 'acid': acid(t,midiOf('acid',deg),k,acc,null,prev,tie); break;
+    case 'stab': stab(t,chordOf(deg),k,acc); break;
   }
 }
 
@@ -1011,10 +1051,14 @@ function scheduleStep(i,t){
     if(!v || !audible(x)) continue;
     const id=TRACKS[x].id;
     if(id==='kick') kickHit=true;
-    // a note right after another note slides into it, the way a 303 does
-    let prev=null;
-    if(TRACKS[x].mel){ const pv=c.v[(i+15)%16]; if(pv) prev=midiOf(id,pv); }
-    playCell(id,t,v,song.tracks[x].knob/100,c.a[i],prev);
+    // like a 303: an accented acid note slides into the note right after it
+    let prev=null, tie=false;
+    if(id==='acid'){
+      const pi=(i+15)%16;
+      if(c.v[pi] && c.a[pi]) prev=midiOf(id,c.v[pi]);
+      tie=!!(c.a[i] && c.v[(i+1)%16]);
+    }
+    playCell(id,t,v,song.tracks[x].knob/100,c.a[i],prev,tie);
   }
   return kickHit;
 }
@@ -1209,28 +1253,44 @@ function syncGlobals(){
   renderSeq(); renderSlots();
 }
 
-/* ---- presets ---- */
+/* ---- presets ----
+   Drum lines are unchanged. Melodic lines follow how techno is usually written:
+   bass on the offbeats so it never fights the kick, acid as a looping 16th-note
+   303 line with accents (x) and slides, and stabs on the offbeats. */
 const P=s=>s.split('').map(c=>c==='.'?0:parseInt(c,36));
 function mkPat(spec){
   const p=newPat();
-  Object.keys(spec).forEach(id=>{ const x=TI[id]; p[x].v=P(spec[id]); });
+  Object.keys(spec).forEach(id=>{
+    if(id.endsWith('A')){ const x=TI[id.slice(0,-1)]; p[x].a=spec[id].split('').map(c=>c==='x'); }
+    else { const x=TI[id]; p[x].v=P(spec[id]); }
+  });
   return p;
 }
 const PRESETS=[
   {name:'Berlin Warehouse',bpm:130,key:9,scale:0,pats:[
     {kick:'1...1...1...1...',clap:'....1.......1...',hat:'..1...1...1...1.',ohat:'..............1.',rim:'......1.....1..1',
-     bass:'1.1.1.1.3.1.1.1.',acid:'....5.......8...',stab:'1...............'},
+     bass:'..1...1...1...1.',
+     acid:'1.1.81.11.1.3.1.',acidA:'x...x..x....x...',
+     stab:'......1.........'},
     {kick:'1...1...1...1...',clap:'....1.......1...',hat:'..1...1...1...1.',ohat:'......1.......1.',rim:'..1.....1.....1.',
-     bass:'1.1.4.1.1.1.3.1.',acid:'....5...8...5..a',stab:'........3.......'}]},
+     bass:'..1...1...1...6.',
+     acid:'1.1.81.11.1.5.36',acidA:'x...x..x....x.x.',
+     stab:'......1.......6.'}]},
   {name:'Acid Rave',bpm:138,key:0,scale:0,pats:[
     {kick:'1...1...1...1...',clap:'....1.......1...',hat:'1.1.1.1.1.1.1.1.',ohat:'..1...1...1...1.',rim:'...1......1.....',
-     bass:'1...1...1...1...',acid:'1.3.1.51.8.5.1.a',stab:'....1.......5...'}]},
+     bass:'..1...1...1...1.',
+     acid:'1181318.11a1.581',acidA:'x..x..x...x..x..',
+     stab:'..........1.....'}]},
   {name:'Minimal',bpm:124,key:2,scale:4,pats:[
     {kick:'1...1...1...1...',clap:'............1...',hat:'....1.......1...',ohat:'..............1.',rim:'..1......1....1.',
-     bass:'1.....1.....1...',acid:'........3.......',stab:'1.............5.'}]},
+     bass:'..1....1..1.....',
+     acid:'..6.....4.....6.',
+     stab:'...1.......1....'}]},
   {name:'Hard Techno',bpm:148,key:7,scale:1,pats:[
     {kick:'1...1...1...1.1.',clap:'....1.......1...',hat:'..1...1...1...11',ohat:'......1.........',rim:'1..1..1..1..1..1',
-     bass:'1.1.1.1.1.1.1.1.',acid:'....3...5...8.a.',stab:'........1.......'}]}
+     bass:'.11..11..11..1.1',
+     acid:'1.2.1..21.1.2.81',acidA:'x...x..x....x.x.',
+     stab:'......1.......2.'}]}
 ];
 function loadPreset(i){
   const pr=PRESETS[i];
@@ -1242,18 +1302,33 @@ function loadPreset(i){
 }
 function randomize(){
   const p=newPat(), R=Math.random, pick=a=>a[Math.floor(R()*a.length)];
-  const deg=()=>pick([1,1,1,3,5,6,8,8]);
+  const L=SCALES[song.scale][1].length, OCT=L+1;   // the degree one octave up
+  const on=(id,i,v,acc)=>{ p[TI[id]].v[i]=v; if(acc) p[TI[id]].a[i]=true; };
   for(let i=0;i<16;i++){
-    if(i%4===0) p[TI.kick].v[i]=1;
-    else if(i===14&&R()<.3) p[TI.kick].v[i]=1;
-    if(i===4||i===12) p[TI.clap].v[i]=1;
-    if(i%2===0&&R()<.75) p[TI.hat].v[i]=1;
-    if(i%4===2&&R()<.5) p[TI.ohat].v[i]=1;
-    if(R()<.18) p[TI.rim].v[i]=1;
-    if(i%2===0&&R()<.8){ p[TI.bass].v[i]=(i%8===0)?1:deg(); }
-    if(R()<.42){ p[TI.acid].v[i]=deg(); p[TI.acid].a[i]=R()<.35; }
-    if(i%8===0&&R()<.5) p[TI.stab].v[i]=pick([1,5,6]);
+    if(i%4===0) on('kick',i,1);
+    else if(i===14&&R()<.3) on('kick',i,1);
+    if(i===4||i===12) on('clap',i,1);
+    if(i%2===0&&R()<.75) on('hat',i,1);
+    if(i%4===2&&R()<.5) on('ohat',i,1);
+    if(R()<.18) on('rim',i,1);
   }
+  // bass: a classic techno rhythm that stays off the kick, mostly on the root,
+  // with a turnaround note near the end of the bar
+  const rhythm=pick(['..1...1...1...1.','..11..11..11..11','..1..1....1..1..','...1..1...1..1.1','.11..11..11..11.']);
+  const turn=pick([1,3,4,5,L]);
+  for(let i=0;i<16;i++) if(rhythm[i]==='1' && !p[TI.kick].v[i]) on('bass',i,(i>=12&&R()<.5)?turn:1);
+  // acid: a short cell repeated across the bar so it loops like a real 303 pattern,
+  // with the last cell varied a little
+  const cellLen=pick([4,8,8]), pool=[1,1,1,1,OCT,OCT,3,5,L>5?7:4,OCT+2], cell=[];
+  for(let i=0;i<cellLen;i++) cell.push((i===0||R()<.62)?{v:pick(pool),a:R()<.3}:null);
+  for(let i=0;i<16;i++){
+    let c=cell[i%cellLen];
+    if(i>=16-cellLen && R()<.3) c=R()<.5?null:{v:pick(pool),a:R()<.4};
+    if(c) on('acid',i,c.v,c.a);
+  }
+  // stab: one or two in-key chords on the offbeats
+  const pos=pick([[6],[6,14],[3,11],[10],[2,10]]), chords=[1,pick([1,4,6,L>5?7:3])];
+  pos.forEach((i,n)=>on('stab',i,chords[n%2]));
   song.pats[editSlot]=p; renderSeq(); saveSong();
 }
 
