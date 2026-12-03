@@ -729,6 +729,12 @@ let ctx=null,master,limiter,glue,musicBus,musicMix,duck,drive,sfxBus,dangerLP,sw
 let verb,verbIn,delay,delayIn,delayFb,delayLP;
 const bus={},send={};
 let tapeF=1, bpmScale=1, masterVol=.8, musVol=1, sfxVol=1;
+// mix trims on top of each fader, so the default faders give a balanced mix
+// (kick is the reference; set by measuring each voice's hit loudness against it)
+const TRIM={kick:1,clap:3.6,hat:1.75,ohat:1.12,rim:4.7,bass:.48,acid:.4,stab:3.2};
+// per-track high-pass: only the kick and bass own the low end
+const TRACK_HP={clap:160,hat:350,ohat:350,rim:180,acid:110,stab:130};
+const trackGain=i=>song.tracks[i].vol/100*TRIM[TRACKS[i].id];
 const VERB_SEND={kick:0,clap:.3,hat:.07,ohat:.12,rim:.26,bass:0,acid:.14,stab:.42};
 const DLY_SEND ={kick:0,clap:.07,hat:0,ohat:.05,rim:.22,bass:0,acid:.3,stab:.26};
 
@@ -754,7 +760,8 @@ function initAudio(){
   ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
   master=ctx.createGain(); master.gain.value=masterVol;
   glue=ctx.createDynamicsCompressor();
-  glue.threshold.value=-16; glue.knee.value=14; glue.ratio.value=3.2; glue.attack.value=.006; glue.release.value=.14;
+  // gentle bus glue: a slower attack lets the kick's click through before it grabs
+  glue.threshold.value=-12; glue.knee.value=12; glue.ratio.value=2.2; glue.attack.value=.022; glue.release.value=.16;
   limiter=ctx.createDynamicsCompressor();
   limiter.threshold.value=-1.6; limiter.knee.value=0; limiter.ratio.value=20; limiter.attack.value=.001; limiter.release.value=.06;
   analyser=ctx.createAnalyser(); analyser.fftSize=256; analyser.smoothingTimeConstant=.7;
@@ -779,7 +786,8 @@ function initAudio(){
   verbIn=ctx.createGain(); verbIn.gain.value=.9;
   const verbHP=ctx.createBiquadFilter(); verbHP.type='highpass'; verbHP.frequency.value=320;
   const verbOut=ctx.createGain(); verbOut.gain.value=.55;
-  verbIn.connect(verbHP).connect(verb).connect(verbOut).connect(musicMix);
+  const verbLP=ctx.createBiquadFilter(); verbLP.type='lowpass'; verbLP.frequency.value=6500;
+  verbIn.connect(verbHP).connect(verb).connect(verbLP).connect(verbOut).connect(musicMix);
 
   delay=ctx.createDelay(2); delayIn=ctx.createGain(); delayIn.gain.value=.9;
   delayFb=ctx.createGain(); delayFb.gain.value=.34;
@@ -790,11 +798,13 @@ function initAudio(){
   syncDelay();
 
   TRACKS.forEach(t=>{
-    const g=ctx.createGain(); g.gain.value=song.tracks[TI[t.id]].vol/100;
+    const g=ctx.createGain(); g.gain.value=trackGain(TI[t.id]);
+    let out=g;
+    if(TRACK_HP[t.id]){ out=filt('highpass',TRACK_HP[t.id],.7); g.connect(out); }
     // the kick sits after the duck so it never ducks itself
-    g.connect(t.id==='kick'?drive:musicMix);
-    const sv=ctx.createGain(); sv.gain.value=VERB_SEND[t.id]; g.connect(sv).connect(verbIn);
-    const sd=ctx.createGain(); sd.gain.value=DLY_SEND[t.id]; g.connect(sd).connect(delayIn);
+    out.connect(t.id==='kick'?drive:musicMix);
+    const sv=ctx.createGain(); sv.gain.value=VERB_SEND[t.id]; out.connect(sv).connect(verbIn);
+    const sd=ctx.createGain(); sd.gain.value=DLY_SEND[t.id]; out.connect(sd).connect(delayIn);
     bus[t.id]=g; send[t.id]={verb:sv,delay:sd};
   });
   const n=Math.floor(ctx.sampleRate*2.5); noiseBuf=ctx.createBuffer(2,n,ctx.sampleRate);
@@ -1248,7 +1258,7 @@ function syncGlobals(){
   $('#swing').value=song.swing; $('#v-swing').textContent=song.swing;
   $('#key').value=song.key; $('#scale').value=song.scale;
   renderChainUi();
-  $$('[data-v]',seqEl).forEach(r=>{const i=+r.dataset.v; r.value=song.tracks[i].vol; if(ctx) bus[TRACKS[i].id].gain.value=song.tracks[i].vol/100;});
+  $$('[data-v]',seqEl).forEach(r=>{const i=+r.dataset.v; r.value=song.tracks[i].vol; if(ctx) bus[TRACKS[i].id].gain.value=trackGain(i);});
   $$('[data-k]',seqEl).forEach(r=>r.value=song.tracks[+r.dataset.k].knob);
   renderSeq(); renderSlots();
 }
@@ -2501,7 +2511,7 @@ seqEl.addEventListener('click',e=>{
 });
 seqEl.addEventListener('input',e=>{
   const v=e.target.dataset.v, k=e.target.dataset.k;
-  if(v!==undefined){ song.tracks[+v].vol=+e.target.value; if(ctx) bus[TRACKS[+v].id].gain.value=+e.target.value/100; saveSoon(); }
+  if(v!==undefined){ song.tracks[+v].vol=+e.target.value; if(ctx) bus[TRACKS[+v].id].gain.value=trackGain(+v); saveSoon(); }
   if(k!==undefined){ song.tracks[+k].knob=+e.target.value; saveSoon(); }
 });
 function nudge(b,dir){
